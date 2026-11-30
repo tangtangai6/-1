@@ -703,10 +703,11 @@ async function loadMoreCredits() {
   if (x.creditFull) return;
   x.creditBusy = true; render();
   try {
+    const had = (x.credits || []).length;
     const all = await fetchAllCreditActivities(x.a);
     if (all.length) x.credits = all;
     x.creditFull = true;
-    x.creditLimit = (x.creditLimit || 20) + 20;
+    x.creditLimit = had ? (x.creditLimit || 20) + 20 : 20;
   } catch (e) { }
   x.creditBusy = false;
   render();
@@ -760,9 +761,10 @@ function addrView(x) {
   const estDay = fin(act) && fin(totalA) && last ? act / totalA * N(last.communityStatic) : null;
   const credits = (x.credits && x.credits.length ? x.credits : (e && e.accrued && e.accrued.credits) || []);
   const lastCredit = credits[0] || null;
-  const creditedTotal = e && e.accrued ? N(e.accrued.creditedTotal) : null;
+  const rawCredited = e && e.accrued ? N(e.accrued.creditedTotal) : null;
   const consumedTotal = e && e.accrued ? N(e.accrued.consumedTotal) : null;
-  const pendingTotal = fin(creditedTotal) && fin(consumedTotal) ? creditedTotal - consumedTotal : null;
+  const pendingTotal = fin(rawCredited) ? rawCredited : null;
+  const creditedTotal = fin(rawCredited) || fin(consumedTotal) ? (N(rawCredited) || 0) + (N(consumedTotal) || 0) : null;
   const avg7 = credits.length ? credits.slice(0, Math.min(7, credits.length)).reduce((s, c) => s + N(c.amount), 0) / Math.min(7, credits.length) : null;
   return `<div class="card mt"><div class="row"><b class="mono" style="word-break:break-all">${esc(x.a)}</b>${nameOf(x.a) ? `<span class="pill ok">${esc(nameOf(x.a))}</span>` : ""}${b.contract ? `<span class="pill">合约</span>` : ""}<span class="ml">${exLink("address/" + x.a, "区块浏览器 ↗")}</span> <button class="btn gh sm" data-copy="${x.a}">复制地址</button></div></div>
 ${sec("余额")}
@@ -793,7 +795,7 @@ ${sec("排放与领取")}
  ${kpi("社区池累计记账", nft && nft.poolCredited ? fmt(N(nft.poolCredited.growth) + N(nft.poolCredited.network) + N(nft.poolCredited.consensus), 6) : "—", "AiLGNS", "增长 + 网络 + 共识", info("三条动态线给这个地址记入的收益。", "/nft/{地址} poolCredited"))}
 </div>
 ${sec("每日获得明细", credits.length ? `共 ${credits.length} 天 · 合计 ${fmt(credits.reduce((s, c) => s + N(c.amount), 0), 4)} AiLGNS` : "")}
-${credits.length ? `<div class="card p0"><table class="tbl"><thead><tr><th>#</th><th>时间（北京）</th><th class="r">当天获得 AiLGNS</th><th class="r">占累计</th><th>交易</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map((c, i) => `<tr><td>${i + 1}</td><td class="mono">${bj(c.ts)}</td><td class="r"><b>${fmt(N(c.amount), 4)}</b></td><td class="r">${fin(creditedTotal) && creditedTotal > 0 ? (N(c.amount) / creditedTotal * 100).toFixed(2) + "%" : "—"}</td><td>${c.tx ? exLink("tx/" + c.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>${(x.creditLimit || 20) < credits.length || !x.creditFull ? `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">${x.creditBusy ? "加载中…" : `加载更多（已显示 ${Math.min(x.creditLimit || 20, credits.length)} 条）`}</button></div>` : ""}` : `<div class="card"><div class="empty">暂无每日记入记录</div></div>`}
+${credits.length ? `<div class="card p0"><table class="tbl"><thead><tr><th>#</th><th>时间（北京）</th><th class="r">当天获得 AiLGNS</th><th class="r">占累计</th><th>交易</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map((c, i) => `<tr><td>${i + 1}</td><td class="mono">${bj(c.ts)}</td><td class="r"><b>${fmt(N(c.amount), 4)}</b></td><td class="r">${fin(creditedTotal) && creditedTotal > 0 ? (N(c.amount) / creditedTotal * 100).toFixed(2) + "%" : "—"}</td><td>${c.tx ? exLink("tx/" + c.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>${(x.creditLimit || 20) < credits.length || !x.creditFull ? `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">${x.creditBusy ? "加载中…" : `加载更多（已显示 ${Math.min(x.creditLimit || 20, credits.length)} 条）`}</button></div>` : ""}` : `<div class="card"><div class="empty">${x.creditFull ? "暂无每日记入记录" : "还没有加载每日记录"}</div>${x.creditFull ? "" : `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">加载历史记录</button></div>`}</div>`}
 <p class="note">来自官方 /emission/{地址} 的 accrued.credits（只返回最近 30 条）；完整历史以获得总额为准。</p>
 ${sec("500 LGNS 销毁资格")}
 <div class="card">${Q.elig && Q.elig.addr && Q.elig.addr.toLowerCase() === x.a.toLowerCase() ? eligView(Q.elig) : `<div class="empty">正在读取…</div>`}</div>
