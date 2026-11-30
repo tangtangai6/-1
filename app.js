@@ -759,6 +759,18 @@ function addrView(x) {
   const b = x.bal || {}, ps = x.p && x.p.summary, pl = pricePool(), c = x.c, l = x.l, nft = x.n, e = x.e;
   const totalA = D.pw ? N(D.pw.totalActivePower) : null, act = ps ? N(ps.activePower) : null, last = lastEmDay();
   const estDay = fin(act) && fin(totalA) && last ? act / totalA * N(last.communityStatic) : null;
+  const pRecs = (p && p.records) || [];
+  const curPowerDay = (D.ch && D.ch.day) || (p && p.day) || 0;
+  const DECAY = 0.002795;
+  let remainPower = 0, hasFrom = false;
+  for (const r of pRecs) {
+    const pw = N(r.power) || 0; if (!pw) continue;
+    const from = N(r.activeFromDay);
+    if (from != null && curPowerDay) { remainPower += pw * Math.pow(1 - DECAY, Math.max(0, curPowerDay - from)); hasFrom = true; }
+    else remainPower += pw;
+  }
+  const totalPowerNum = N(p && p.summary && p.summary.totalPower) || (pRecs.reduce((s, r) => s + (N(r.power) || 0), 0));
+  const decayPower = hasFrom ? Math.max(0, totalPowerNum - remainPower) : Math.max(0, totalPowerNum - (N(p && p.summary && p.summary.activePower) || 0));
   const credits = (x.credits && x.credits.length ? x.credits : (e && e.accrued && e.accrued.credits) || []);
   const lastCredit = credits[0] || null;
   const rawCredited = e && e.accrued ? N(e.accrued.creditedTotal) : null;
@@ -783,6 +795,8 @@ ${sec("算力")}
  ${kpi("生效算力", fmt(act, 2), "Power", fin(act) && fin(totalA) ? `占全网 ${(act / totalA * 100).toFixed(6)}% · 估日产 ${fmt(estDay, 4)} AiLGNS` : "", info("这个地址当前有效算力、占全网比例，以及按最近结算日估算的每日静态排放。", "/power/{地址} summary.activePower"), "hl")}
  ${kpi("待生效算力", fmt(ps && N(ps.pendingPower), 2), "Power", "", info("已记上但还没生效的算力。", "/power/{地址} summary.pendingPower"))}
  ${kpi("累计算力", fmt(ps && N(ps.totalPower), 2), "Power", ps ? `${ps.records} 条记录` : "", info("历史累计纳入的算力。", "/power/{地址} summary.totalPower"))}
+ ${kpi("衰减算力", fmt(decayPower, 2), "Power", `按 ${(DECAY * 100).toFixed(4)}%/天估算`, info("从每笔算力生效日按日复利估算的已衰减量；官方接口未单列衰减，实际以链上为准。", "/power/{地址} records.activeFromDay"))}
+ ${kpi("剩余算力", fmt(remainPower, 2), "Power", `官方生效 ${fmt(ps && N(ps.activePower), 2)}`, info("按同样的衰减估算出的当前剩余算力；与官方 activePower 可能略有差异。", "/power/{地址} summary.activePower"))}
  ${kpi("累计投入", fmt(ps && N(ps.totalDai), 2), "DAI", "", info("累计投入多少 DAI 换算力。", "/power/{地址} summary.totalDai"))}
 </div>
 ${x.p && x.p.records && x.p.records.length ? `<details class="fold"><summary>算力记录（${x.p.records.length} 条）</summary><div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>时间（北京）</th><th>类型</th><th class="r">数量</th><th class="r">算力</th><th>状态</th><th>交易</th></tr></thead><tbody>${x.p.records.map(r => `<tr><td class="mono">${bj(r.ts)}</td><td>${esc(MN[r.method] || r.method)}</td><td class="r">${r.daiAmount ? fmt(N(r.daiAmount), 2) + " DAI" : r.lgnsAmount ? fmt(N(r.lgnsAmount), 0) + " LGNS" : r.ailgnsAmount ? fmt(N(r.ailgnsAmount), 4) + " AiLGNS" : "—"}</td><td class="r">${fmt(N(r.power), 2)}</td><td>${r.status === "active" ? `<span class="pill ok">生效</span>` : r.status === "queued" ? `<span class="pill wn">排队</span>` : esc(r.status || "")}</td><td>${r.tx ? exLink("tx/" + r.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
