@@ -760,17 +760,20 @@ function addrView(x) {
   const totalA = D.pw ? N(D.pw.totalActivePower) : null, act = ps ? N(ps.activePower) : null, last = lastEmDay();
   const estDay = fin(act) && fin(totalA) && last ? act / totalA * N(last.communityStatic) : null;
   const pRecs = (x.p && x.p.records) || [];
+  const activeRecs = pRecs.filter(r => r.activeFromDay != null || r.status === "active");
   const curPowerDay = (D.ch && D.ch.day) || (x.p && x.p.day) || 0;
   const DECAY = 0.002795;
   let remainPower = 0, hasFrom = false;
-  for (const r of pRecs) {
+  for (const r of activeRecs) {
     const pw = N(r.power) || 0; if (!pw) continue;
     const from = N(r.activeFromDay);
     if (from != null && curPowerDay) { remainPower += pw * Math.pow(1 - DECAY, Math.max(0, curPowerDay - from)); hasFrom = true; }
     else remainPower += pw;
   }
-  const totalPowerNum = N(x.p && x.p.summary && x.p.summary.totalPower) || (pRecs.reduce((s, r) => s + (N(r.power) || 0), 0));
-  const decayPower = hasFrom ? Math.max(0, totalPowerNum - remainPower) : Math.max(0, totalPowerNum - (N(x.p && x.p.summary && x.p.summary.activePower) || 0));
+  const officialActive = N(x.p && x.p.summary && x.p.summary.activePower);
+  if (!hasFrom) remainPower = officialActive || 0;
+  const totalPowerNum = N(x.p && x.p.summary && x.p.summary.totalPower) || remainPower;
+  const decayPower = hasFrom ? Math.max(0, totalPowerNum - remainPower) : Math.max(0, totalPowerNum - (officialActive || 0));
   const credits = (x.credits && x.credits.length ? x.credits : (e && e.accrued && e.accrued.credits) || []);
   const lastCredit = credits[0] || null;
   const rawCredited = e && e.accrued ? N(e.accrued.creditedTotal) : null;
