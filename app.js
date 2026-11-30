@@ -766,6 +766,10 @@ function addrView(x) {
   const pendingTotal = fin(rawCredited) ? rawCredited : null;
   const creditedTotal = fin(rawCredited) || fin(consumedTotal) ? (N(rawCredited) || 0) + (N(consumedTotal) || 0) : null;
   const avg7 = credits.length ? credits.slice(0, Math.min(7, credits.length)).reduce((s, c) => s + N(c.amount), 0) / Math.min(7, credits.length) : null;
+  const acts = (e && e.activations) || [];
+  const activatedTotal = acts.reduce((s, a) => s + (N(a.amount) || 0), 0);
+  const activatedDai = acts.reduce((s, a) => s + (N(a.daiSpent) || 0), 0);
+  const activatedFee = acts.reduce((s, a) => s + (N(a.fee) || 0), 0);
   return `<div class="card mt"><div class="row"><b class="mono" style="word-break:break-all">${esc(x.a)}</b>${nameOf(x.a) ? `<span class="pill ok">${esc(nameOf(x.a))}</span>` : ""}${b.contract ? `<span class="pill">合约</span>` : ""}<span class="ml">${exLink("address/" + x.a, "区块浏览器 ↗")}</span> <button class="btn gh sm" data-copy="${x.a}">复制地址</button></div></div>
 ${sec("余额")}
 <div class="grid g4">
@@ -789,14 +793,17 @@ ${c ? `<div class="grid g4">${kpi("团队人数", fmt(c.team, 0), "人", "", inf
 ${sec("排放与领取")}
 <div class="grid g4">
  ${kpi("最近每日获得", lastCredit ? fmt(N(lastCredit.amount), 4) : "—", "AiLGNS", lastCredit ? `${bj(lastCredit.ts, false)} · 近 7 日均 ${fmt(avg7, 4)}` : "", info("最近一次结算记入的 AiLGNS；近 7 天为最近 7 条每日记录的平均。", "/emission/{地址} accrued.credits"), "hl")}
- ${kpi("历史累计获得", fmt(creditedTotal, 4), "AiLGNS", pendingTotal != null ? `已领取 ${fmt(consumedTotal, 4)} · 未领取 ${fmt(pendingTotal, 4)}` : "", info("链上累计记入这个地址的 AiLGNS 排放（含未领取）；已领取为 consumedTotal。", "/emission/{地址} accrued.creditedTotal"))}
+ ${kpi("历史累计获得", fmt(creditedTotal, 4), "AiLGNS", pendingTotal != null ? `已宣称 ${fmt(consumedTotal, 4)} · 未认领 ${fmt(pendingTotal, 4)}` : "", info("链上累计记入这个地址的 AiLGNS 排放（含未领取）；已领取为 consumedTotal。", "/emission/{地址} accrued.creditedTotal"))}
  ${kpi("涡轮激活次数", fmt(e && e.activations ? e.activations.length : null, 0), "", e && e.activations && e.activations.length ? `共花 ${fmt(e.activations.reduce((s, q) => s + N(q.daiSpent), 0), 2)} DAI` : "", info("激活涡轮的次数和花费。", "/emission/{地址} activations"))}
+ ${kpi("已激活", fmt(activatedTotal, 4), "AiLGNS", `花费 ${fmt(activatedDai, 2)} DAI · 费用 ${fmt(activatedFee, 2)} DAI`, info("累计激活的 AiLGNS 与花费的 DAI / 费用。", "/emission/{地址} activations"), "or")}
  ${kpi("生产 NFT", fmt(nft && nft.minted && nft.minted.tokens, 0), "", nft && nft.minted ? `剩余额度 ${fmt(N(nft.minted.remainingCapacityDaiNow), 2)} DAI` : "", info("NFT 数量与剩余收益额度。", "/nft/{地址}"))}
  ${kpi("社区池累计记账", nft && nft.poolCredited ? fmt(N(nft.poolCredited.growth) + N(nft.poolCredited.network) + N(nft.poolCredited.consensus), 6) : "—", "AiLGNS", "增长 + 网络 + 共识", info("三条动态线给这个地址记入的收益。", "/nft/{地址} poolCredited"))}
 </div>
-${sec("每日获得明细", credits.length ? `共 ${credits.length} 天 · 合计 ${fmt(credits.reduce((s, c) => s + N(c.amount), 0), 4)} AiLGNS` : "")}
-${credits.length ? `<div class="card p0"><table class="tbl"><thead><tr><th>#</th><th>时间（北京）</th><th class="r">当天获得 AiLGNS</th><th class="r">占累计</th><th>交易</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map((c, i) => `<tr><td>${i + 1}</td><td class="mono">${bj(c.ts)}</td><td class="r"><b>${fmt(N(c.amount), 4)}</b></td><td class="r">${fin(creditedTotal) && creditedTotal > 0 ? (N(c.amount) / creditedTotal * 100).toFixed(2) + "%" : "—"}</td><td>${c.tx ? exLink("tx/" + c.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>${(x.creditLimit || 20) < credits.length || !x.creditFull ? `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">${x.creditBusy ? "加载中…" : `加载更多（已显示 ${Math.min(x.creditLimit || 20, credits.length)} 条）`}</button></div>` : ""}` : `<div class="card"><div class="empty">${x.creditFull ? "暂无每日记入记录" : "还没有加载每日记录"}</div>${x.creditFull ? "" : `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">加载历史记录</button></div>`}</div>`}
+${sec("每日派彩明细", credits.length ? `共 ${credits.length} 天 · 合计 ${fmt(credits.reduce((s, c) => s + N(c.amount), 0), 4)} AiLGNS` : "")}
+${credits.length ? `<div class="card p0"><table class="tbl"><thead><tr><th>#</th><th>时间（北京）</th><th class="r">当天派彩 AiLGNS</th><th class="r">≈ DAI</th><th class="r">占累计</th><th>交易</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map((c, i) => `<tr><td>${i + 1}</td><td class="mono">${bj(c.ts)}</td><td class="r"><b>${fmt(N(c.amount), 4)}</b></td><td class="r">${fin(priceNow()) ? fmt(N(c.amount) * priceNow(), 2) : "—"}</td><td class="r">${fin(creditedTotal) && creditedTotal > 0 ? (N(c.amount) / creditedTotal * 100).toFixed(2) + "%" : "—"}</td><td>${c.tx ? exLink("tx/" + c.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>${(x.creditLimit || 20) < credits.length || !x.creditFull ? `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">${x.creditBusy ? "加载中…" : `加载更多（已显示 ${Math.min(x.creditLimit || 20, credits.length)} 条）`}</button></div>` : ""}` : `<div class="card"><div class="empty">${x.creditFull ? "暂无每日记入记录" : "还没有加载每日记录"}</div>${x.creditFull ? "" : `<div style="text-align:center;padding:12px"><button class="btn gh" id="creditMore">加载历史记录</button></div>`}</div>`}
 <p class="note">来自官方 /emission/{地址} 的 accrued.credits（只返回最近 30 条）；完整历史以获得总额为准。</p>
+${sec("激活记录", `${acts.length} 笔`)}
+<div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>时间（北京）</th><th class="r">激活 AiLGNS</th><th class="r">花费 DAI</th><th class="r">费用 DAI</th><th>交易</th></tr></thead><tbody>${acts.slice().sort((x, y) => new Date(y.ts) - new Date(x.ts)).map(a => `<tr><td class="mono">${bj(a.ts)}</td><td class="r">${fmt(N(a.amount), 4)}</td><td class="r">${fmt(N(a.daiSpent), 2)}</td><td class="r">${fmt(N(a.fee), 2)}</td><td>${a.tx ? exLink("tx/" + a.tx, "↗") : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">暂无激活记录</td></tr>`}</tbody></table></div>
 ${sec("500 LGNS 销毁资格")}
 <div class="card">${Q.elig && Q.elig.addr && Q.elig.addr.toLowerCase() === x.a.toLowerCase() ? eligView(Q.elig) : `<div class="empty">正在读取…</div>`}</div>
 ${sec("链上活动", x.act ? `共 ${fmt(x.act.total, 0)} 条` : "")}
