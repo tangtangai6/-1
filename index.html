@@ -1,32 +1,69 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LGNS Terminal · AiLGNS 链上数据终端</title>
-<meta name="description" content="AiLGNS / AWAKE HELIX 链上数据终端：价格、K 线、五池、储备、排放、算力、销毁资格、治理、涡轮、持币、地址查询、合约权限。本地运行，只读公开数据。">
+<title>AI 工作台 · AiLGNS 星云数据终端</title>
+<meta name="description" content="AiLGNS / AWAKE HELIX 链上星云工作台：星图拓扑总览、行情K线、五池、储备、排放、算力、销毁资格、治理、涡轮、社区增长、多钱包关注台。">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231d3f8f'/%3E%3Ctext x='32' y='42' font-size='24' font-family='Menlo,monospace' font-weight='800' text-anchor='middle' fill='%23fff'%3ELT%3C/text%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("lt-theme");if(t==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%232ecc71'/%3E%3Cstop offset='48%25' stop-color='%235ee7ff'/%3E%3Cstop offset='100%25' stop-color='%23f452ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='18' fill='%23132517' stroke='%232e4d34' stroke-width='2.5'/%3E%3Ctext x='23' y='43' font-size='29' font-family='PingFang SC,Microsoft YaHei,sans-serif' font-weight='700' text-anchor='middle' fill='%23c6f672'%3E%E7%B3%96%3C/text%3E%3Cg transform='translate(47 34) rotate(36)'%3E%3Cpath d='M-12,-4 L-5,-2 L-5,2 L-12,4 Z' fill='%23eef4f0' opacity='.9'/%3E%3Cpath d='M12,-4 L5,-2 L5,2 L12,4 Z' fill='%23eef4f0' opacity='.9'/%3E%3Ccircle r='6.5' fill='url(%23c)'/%3E%3C/g%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("lt-theme");if(t==="light")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="strip"><div class="strip-in" id="strip"><div class="it"><span>正在连接 Anubis 链与官方接口…</span></div></div></div>
+<div class="bg-nebula" aria-hidden="true"></div>
+<div class="strip"><div class="strip-in" id="strip"><div class="it"><i class="live"></i><span>正在连接 Anubis 链与官方接口…</span></div></div></div>
 <header class="hdr">
   <div class="hdr-in">
-    <button class="ib" id="menuBtn" aria-label="菜单">☰</button>
-    <a class="brand" href="#/overview"><span class="lg">LT</span><span><b>LGNS Terminal</b><small>AiLGNS · Anubis Chain</small></span></a>
-    <form class="hsearch" id="hs" autocomplete="off"><input id="hsIn" placeholder="粘贴 0x 钱包地址，回车直接查" spellcheck="false" aria-label="搜索地址"></form>
-    <div class="hbtns">
-      <button class="ib" id="themeBtn" title="深色 / 浅色">◐</button>
-      <button class="ib" id="refreshBtn" title="立即刷新">↻</button>
+    <button class="ib" id="menuBtn" aria-label="全部模块">☰</button>
+    <a class="brand" href="#/hub">
+      <span class="lg-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+          <defs>
+            <linearGradient id="tangCandy" x1="15%" y1="88%" x2="85%" y2="12%">
+              <stop offset="0%" stop-color="#22c55e"/>
+              <stop offset="46%" stop-color="#5ce1e6"/>
+              <stop offset="76%" stop-color="#d966ff"/>
+              <stop offset="100%" stop-color="#ff66d9"/>
+            </linearGradient>
+            <radialGradient id="tangShine" cx="35%" cy="30%" r="55%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="tangWrap" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#b7c9be"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="19" fill="#132617" stroke="#2c4b32" stroke-width="2.2"/>
+          <rect x="4.2" y="4.2" width="55.6" height="55.6" rx="16.8" stroke="#42704a" stroke-opacity="0.28" stroke-width="1"/>
+          <text x="23" y="42.5" font-size="27" font-weight="600" text-anchor="middle" fill="#c7f871" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif">糖</text>
+          <g transform="translate(47.2 34.5) rotate(36)">
+            <path d="M-12.5,-4.5 L-5.2,-1.8 L-5.2,1.8 L-12.5,4.5 C-11.2,1.6 -11.2,-1.6 -12.5,-4.5 Z" fill="url(#tangWrap)"/>
+            <path d="M12.5,-4.5 L5.2,-1.8 L5.2,1.8 L12.5,4.5 C11.2,1.6 11.2,-1.6 12.5,-4.5 Z" fill="url(#tangWrap)"/>
+            <circle cx="0" cy="0" r="6.4" fill="url(#tangCandy)"/>
+            <circle cx="0" cy="0" r="6.4" fill="url(#tangShine)"/>
+          </g>
+        </svg>
+      </span>
+      <span class="brand-txt">
+        <b>AI 工作台</b>
+        <small id="hdrHealth"><span class="h-dots" id="hDots"></span><span id="hStat">Anubis Chain</span></small>
+      </span>
+    </a>
+    <nav class="topnav" id="topnav" aria-label="主导航"></nav>
+    <div class="hright">
+      <form class="hsearch" id="hs" autocomplete="off"><input id="hsIn" placeholder="粘贴 0x 地址回车查" spellcheck="false" aria-label="搜索地址"></form>
+      <div class="hbtns">
+        <button class="ib" id="themeBtn" title="深色星云 / 浅色终端">◐</button>
+        <button class="ib" id="refreshBtn" title="立即刷新链上数据">↻</button>
+      </div>
     </div>
   </div>
 </header>
-<div class="layout">
-  <nav class="side" id="side" aria-label="导航"></nav>
-  <main id="main" tabindex="-1"><div class="wrap" id="page"></div></main>
-</div>
+<div class="drawer-mask" id="drawerMask" hidden></div>
+<aside class="side" id="side" aria-label="全部页面导航"></aside>
+<main id="main" tabindex="-1"><div class="wrap" id="page"></div></main>
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true"><button class="modal-x" data-close aria-label="关闭">×</button><div id="modalBody"></div></div></div>
 <script src="app.js"></script>
