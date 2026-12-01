@@ -99,7 +99,7 @@ const call = (to, sel, ...args) => ({ to, data: SEL[sel] + args.map(a => typeof 
 
 /* ================= 数据层 ================= */
 const D = { at: 0, health: {} };
-const Q = { burnDay: 0, burners: {}, elig: null, eligAddr: "", addr: null, addrQ: "", addrTab: "", addrBranch: null, addrLayout: "horizontal", holders: [], holdersNext: null, holdersBusy: false, rank: "day", rankData: {}, kline: "1h", klineData: {}, burnSearch: "", calc: {}, perms: null, permsBusy: false, actOff: 0, team: { addr: "", for: "", win: "d7", data: null, loading: false, err: "", q: "", sort: "dai", dir: -1, open: [false, false, false, false], bpage: [0, 0, 0, 0], started: 0, tick: null }, lvRewards: { at: 0, rows: null, loading: false, done: 0, total: 0, day: null, error: "" }, hubKey: "", hubBranch: null, hubSub: "", hubLayout: "horizontal", hubWide: false, wbSel: "", wbTab: "curve", wbData: {}, wbBusy: false };
+const Q = { burnDay: 0, burners: {}, elig: null, eligAddr: "", addr: null, addrQ: "", addrTab: "", addrBranch: null, addrLayout: "horizontal", holders: [], holdersNext: null, holdersBusy: false, rank: "day", rankData: {}, kline: "1h", klineData: {}, burnSearch: "", calc: {}, perms: null, permsBusy: false, actOff: 0, team: { addr: "", for: "", win: "d7", data: null, loading: false, err: "", q: "", sort: "dai", dir: -1, open: [false, false, false, false], bpage: [0, 0, 0, 0], started: 0, tick: null }, lvRewards: { at: 0, rows: null, loading: false, done: 0, total: 0, day: null, error: "" }, lvRwMap: {}, lvRwBusy: {}, hubKey: "", hubBranch: null, hubSub: "", hubLayout: "horizontal", hubWide: false, wbSel: "", wbTab: "curve", wbData: {}, wbBusy: false };
 const isView = (...names) => { const p = route().p; return names.includes(p) || (p === "hub" && Q.hubBranch != null && names.includes(Q.hubSub)); };
 const HN = { ov: "官方 /overview", feed: "官方 /overview/feed", pw: "官方 /power", em: "官方 /emission", pr: "官方 /protocol", ve: "官方 /ve", pools: "官方 /pools", tb: "官方 /turbine", pol: "官方 /pol", lv: "官方 /level", price: "官方 /price", ga: "官方 /gauge", k1: "官方 /kline", ch: "Anubis 链 RPC", hc: "Blockscout", my: "本地采集器" };
 async function safe(name, fn) { const t = Date.now(); try { const v = await fn(); D.health[name] = { ok: true, ms: Date.now() - t }; return v; } catch (e) { D.health[name] = { ok: false, ms: Date.now() - t, err: String(e.message || e) }; return null; } }
@@ -1819,11 +1819,13 @@ function buildHubNodes() {
         const subRows = lvl ? lvl.rows.filter(r => r.level === d.level) : [];
         const sumVe = subRows.reduce((s, r) => s + (N(r.veUsd) || 0), 0);
         const minVe = fin(N(t.veUsd)) ? d.members * N(t.veUsd) : null;
+        const rwVals = subRows.map(r => rwSum(rwOfMember(r))).filter(fin);
+        const sumRw = rwVals.length ? rwVals.reduce((s, v) => s + v, 0) : null;
         return {
           title: `P${d.level} 级社区节点`,
           badge: `${fmt(d.members, 0)} 人`,
           badgeCls: d.level >= 4 ? "gd" : "ok",
-          main: `占 P1+ ${p1Cnt ? (d.members / p1Cnt * 100).toFixed(1) + "%" : "—"}`,
+          main: sumRw != null ? `日排 ${fmt(sumRw, 2)} AiLGNS` : `占 P1+ ${p1Cnt ? (d.members / p1Cnt * 100).toFixed(1) + "%" : "—"}`,
           sub: `锁仓门槛 $${fmt(N(t.veUsd), 0)}`,
           href: "#/levels",
           metrics: [
@@ -1948,6 +1950,40 @@ function buildHubNodes() {
       ],
     },
   ];
+}
+
+function rwOfMember(r) {
+  if (!r) return null;
+  if (r.rw && (r.rw.g != null || r.rw.n != null || r.rw.c != null)) return r.rw;
+  return Q.lvRwMap[String(r.a || "").toLowerCase()] || null;
+}
+function rwSum(rw) { return rw ? (N(rw.g) || 0) + (N(rw.n) || 0) + (N(rw.c) || 0) : null; }
+async function loadLevelRewardsFor(lvKey, members, force = false) {
+  if (!members || !members.length) return;
+  const k = String(lvKey || "all");
+  if (Q.lvRwBusy[k]) return;
+  const todo = members.filter(r => force || !rwOfMember(r));
+  if (!todo.length) return;
+  Q.lvRwBusy[k] = { done: 0, total: todo.length };
+  if (isView("levels")) render();
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length) {
+      const a = todo[i++].a, al = String(a || "").toLowerCase();
+      try {
+        const c = await api("/community/" + a);
+        const x = c && c.latest;
+        Q.lvRwMap[al] = x
+          ? { g: N(x.rewardGrowth) || 0, n: N(x.rewardNetwork) || 0, c: N(x.rewardConsensus) || 0, d: x.day }
+          : { g: 0, n: 0, c: 0, d: null };
+      } catch (e) { }
+      Q.lvRwBusy[k].done++;
+      if (Q.lvRwBusy[k].done % 12 === 0 && isView("levels")) render();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(20, todo.length) }, worker));
+  delete Q.lvRwBusy[k];
+  if (isView("levels")) render();
 }
 
 function renderHubInspector(node, branch, bIdx) {
@@ -2186,19 +2222,43 @@ function renderHubInspector(node, branch, bIdx) {
     const members = lvl && targetLv ? lvl.rows.filter(r => r.level === targetLv) : (lvl ? lvl.rows : []);
     const th = ((lv && lv.thresholds) || (lvl && lvl.thresholds) || []).find(t => t.level === targetLv) || {};
     const sumVe = members.reduce((s, r) => s + (N(r.veUsd) || 0), 0);
+    const busyKey = String(targetLv || "all"), busySt = Q.lvRwBusy[busyKey];
+    const hasMissing = members.some(r => !rwOfMember(r));
+    if (members.length && hasMissing && !busySt) setTimeout(() => loadLevelRewardsFor(busyKey, members, false), 0);
+    const enriched = members.map(r => { const rw = rwOfMember(r); return { ...r, _rw: rw, _tot: rwSum(rw) }; })
+      .sort((a, b) => (b._tot ?? -1) - (a._tot ?? -1) || (N(b.veUsd) || 0) - (N(a.veUsd) || 0));
+    const rwReady = enriched.filter(r => r._tot != null);
+    const totRw = rwReady.reduce((s, r) => s + r._tot, 0);
+    const rwDay = (rwReady.find(r => r._rw && r._rw.d) || {})._rw?.d;
+    const totRwDai = fin(pNow) ? totRw * pNow : null;
     return `
       <div class="insp-hero">
-        <div class="insp-eyebrow">COMMUNITY LEVEL MATRIX</div>
-        <div class="insp-big-row"><span class="insp-big">${targetLv ? "P" + targetLv : "P1+"}</span><span class="insp-unit">级别节点</span><span class="pill gd">${fmt(dist[bIdx] ? dist[bIdx].members : members.length, 0)} 人</span></div>
-        <div class="insp-strip">
+        <div class="insp-eyebrow">COMMUNITY LEVEL MATRIX ${rwDay ? `· 第 ${rwDay} 天结算` : ""}</div>
+        <div class="insp-big-row">
+          <span class="insp-big">${rwReady.length ? fmt(totRw, 3) : (busySt ? `${busySt.done}/${busySt.total}` : (targetLv ? "P" + targetLv : "P1+"))}</span>
+          <span class="insp-unit">${rwReady.length ? "AiLGNS 当日排放合计" : (busySt ? "拉取当日排放中…" : "级别节点")}</span>
+          <span class="pill gd">${targetLv ? "P" + targetLv : "P1+"} · ${fmt(dist[bIdx] ? dist[bIdx].members : members.length, 0)} 人</span>
+          ${rwReady.length && fin(totRwDai) ? `<span class="pill ok">≈ $${cp(totRwDai)}</span>` : ""}
+        </div>
+        <div class="insp-strip c4">
+          <div class="insp-m"><span>人均当日排放</span><b class="up">${rwReady.length ? fmt(totRw / rwReady.length, 4) + " Ai" : (busySt ? "读取中…" : "—")}</b></div>
           <div class="insp-m"><span>锁仓门槛</span><b>$${fmt(N(th.veUsd), 0)}</b></div>
           <div class="insp-m"><span>单区门槛</span><b>${th.zoneUsd != null ? "$" + fmt(N(th.zoneUsd), 0) : "—"}</b></div>
-          <div class="insp-m"><span>${members.length ? "达级总锁仓" : "最低锁仓规模"}</span><b class="up">${members.length ? "$" + cp(sumVe) : (fin(N(th.veUsd)) && dist[bIdx] ? "≥$" + cp(dist[bIdx].members * N(th.veUsd)) : "—")}</b></div>
+          <div class="insp-m"><span>${members.length ? "达级总锁仓" : "最低锁仓规模"}</span><b>${members.length ? "$" + cp(sumVe) : (fin(N(th.veUsd)) && dist[bIdx] ? "≥$" + cp(dist[bIdx].members * N(th.veUsd)) : "—")}</b></div>
         </div>
       </div>
       <div class="insp-sec">
-        <div class="insp-sec-hd"><span class="insp-sec-t">${targetLv ? `P${targetLv} 成员名单（${members.length} 人）` : "达级成员"}</span><a class="btn gh xs" href="#/levels">每日奖励榜 ↗</a></div>
-        <div class="scroll" style="max-height:290px"><table class="insp-tbl"><thead><tr><th>地址</th><th class="r">锁仓 $</th><th class="r">大区 $</th><th class="r">团队</th></tr></thead><tbody>${members.slice(0, 20).map(r => `<tr><td>${addrLink(r.a)}</td><td class="r"><b>$${fmt(N(r.veUsd), 0)}</b></td><td class="r">$${cp(r.zones && r.zones[0])}</td><td class="r">${fmt(r.team, 0)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">该等级暂无快照名单（新晋地址将在下一轮扫链入库）</td></tr>`}</tbody></table></div>
+        <div class="insp-sec-hd">
+          <span class="insp-sec-t">${targetLv ? `P${targetLv} 成员与当日排放（${members.length} 人）` : "达级成员与当日排放"}</span>
+          <div class="row" style="gap:6px">
+            ${members.length ? `<button type="button" class="btn gh xs" id="lvInspReload" ${busySt ? "disabled" : ""}>${busySt ? `读取 ${busySt.done}/${busySt.total}` : "↻ 刷新排放"}</button>` : ""}
+            <a class="btn gh xs" href="#/levels">完整奖励榜 ↗</a>
+          </div>
+        </div>
+        <div class="scroll" style="max-height:295px"><table class="insp-tbl"><thead><tr><th>地址</th><th class="r">当日排放 Ai</th><th class="r">增长 / 网络 / 共识</th><th class="r">锁仓 $</th><th class="r">团队</th></tr></thead><tbody>${enriched.slice(0, 30).map(r => {
+          const rw = r._rw;
+          return `<tr><td>${addrLink(r.a)}</td><td class="r up"><b>${r._tot != null ? fmt(r._tot, 4) : (busySt ? "…" : "—")}</b></td><td class="r mono" style="color:var(--muted);font-size:11px">${rw ? `${fmt(rw.g, 2)} / ${fmt(rw.n, 2)} / ${fmt(rw.c, 2)}` : "—"}</td><td class="r">$${fmt(N(r.veUsd), 0)}</td><td class="r">${fmt(r.team, 0)}</td></tr>`;
+        }).join("") || `<tr><td colspan="5" class="empty">该等级暂无快照名单（新晋地址将在下一轮扫链入库）</td></tr>`}</tbody></table></div>
       </div>`;
   }
 
@@ -3014,6 +3074,12 @@ function bindPage(p) {
   $$("#cmSeg [data-cm]").forEach(b => b.onclick = () => { Q.cmTab = b.dataset.cm; render(); });
   $$("#lvSeg [data-lv]").forEach(b => b.onclick = () => { Q.lvTab = b.dataset.lv; render(); });
   const lrr = $("#lvRwReload"); if (lrr) lrr.onclick = () => { Q.lvRewards = { at: 0, rows: null, loading: false, done: 0, total: 0, day: null, error: "" }; loadLevelRewards(); };
+  const lir = $("#lvInspReload"); if (lir) lir.onclick = () => {
+    const dist = (D.lv && D.lv.distribution || []).filter(d => d.level > 0 && d.members > 0).slice().reverse();
+    const targetLv = dist[Q.hubBranch] ? dist[Q.hubBranch].level : null;
+    const members = D.lvl && targetLv ? D.lvl.rows.filter(r => r.level === targetLv) : (D.lvl ? D.lvl.rows : []);
+    loadLevelRewardsFor(String(targetLv || "all"), members, true);
+  };
   const lq = $("#lvQ"); if (lq) lq.oninput = () => { Q.lvQ = lq.value; clearTimeout(lq._t); lq._t = setTimeout(render, 250); };
   const tf = $("#teamForm"); if (tf) tf.onsubmit = e => {
     e.preventDefault();
