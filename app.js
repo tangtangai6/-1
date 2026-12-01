@@ -2174,7 +2174,7 @@ function render() {
   let html;
   if (!D.at && !["calc", "address", "watch", "hub"].includes(p)) html = `<div class="sk" style="height:28px;width:40%;border-radius:6px;margin:4px 0 16px"></div><div class="grid g4">${'<div class="card sk" style="height:92px"></div>'.repeat(4)}</div><div class="card sk mt" style="height:240px"></div>`;
   else { try { html = subTabsHtml(p) + PAGES[p](arg); } catch (e) { console.error(e); html = empty("页面渲染出错：" + esc(e.message) + "（数据结构可能有变，请反馈）"); } }
-  $("#page").innerHTML = html + `<div class="foot"><span>LGNS Terminal · AiLGNS 星云工作台 · 数据来自 awakehelix.io、Anubis 链与 Blockscout</span><span>只读不连钱包 · 仅供参考，不构成投资建议</span></div>`;
+  $("#page").innerHTML = html + `<div class="foot"><span>AI 工作台 · AiLGNS 星云数据终端 · 数据来自 awakehelix.io、Anubis 链与 Blockscout</span><span>只读不连钱包 · 仅供参考，不构成投资建议</span></div>`;
   fitCharts(); bindCharts(); bindPage(p);
   if (p === "hub") { startNebulaCore(); requestAnimationFrame(drawHubLines); }
   if (p === "watch") { requestAnimationFrame(drawWatchLines); }

@@ -13,7 +13,7 @@ function loginPage(err) {
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>LGNS Terminal · 登录</title>
+<title>AI 工作台 · 登录</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;
 background:radial-gradient(620px 420px at 50% 24%,rgba(232,184,92,.18) 0%,rgba(66,112,208,.09) 42%,#07090d 78%);
@@ -32,7 +32,7 @@ button:hover{filter:brightness(1.08)}.err{min-height:18px;margin:10px 0 0;font-s
 .foot{margin:14px 0 0;font-size:11px;color:#5e6a80;letter-spacing:.04em}
 </style></head><body>
 <form class="box" method="post" action="/login" autocomplete="off">
-<div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" fill="none"><defs><linearGradient id="tc" x1="15%" y1="88%" x2="85%" y2="12%"><stop offset="0%" stop-color="#22c55e"/><stop offset="46%" stop-color="#5ce1e6"/><stop offset="76%" stop-color="#d966ff"/><stop offset="100%" stop-color="#ff66d9"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="#132617" stroke="#2c4b32" stroke-width="2.2"/><text x="23" y="42.5" font-size="27" font-weight="600" text-anchor="middle" fill="#c7f871" font-family="'PingFang SC','Microsoft YaHei',sans-serif">糖</text><g transform="translate(47.2 34.5) rotate(36)"><path d="M-12.5,-4.5 L-5.2,-1.8 L-5.2,1.8 L-12.5,4.5 Z" fill="#e8f0eb"/><path d="M12.5,-4.5 L5.2,-1.8 L5.2,1.8 L12.5,4.5 Z" fill="#e8f0eb"/><circle r="6.4" fill="url(#tc)"/></g></svg></div><h1>LGNS 星云工作台</h1><p class="sub">私密终端 · 请输入访问密码</p>
+<div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" fill="none"><defs><linearGradient id="tc" x1="15%" y1="88%" x2="85%" y2="12%"><stop offset="0%" stop-color="#22c55e"/><stop offset="46%" stop-color="#5ce1e6"/><stop offset="76%" stop-color="#d966ff"/><stop offset="100%" stop-color="#ff66d9"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="#132617" stroke="#2c4b32" stroke-width="2.2"/><text x="23" y="42.5" font-size="27" font-weight="600" text-anchor="middle" fill="#c7f871" font-family="'PingFang SC','Microsoft YaHei',sans-serif">糖</text><g transform="translate(47.2 34.5) rotate(36)"><path d="M-12.5,-4.5 L-5.2,-1.8 L-5.2,1.8 L-12.5,4.5 Z" fill="#e8f0eb"/><path d="M12.5,-4.5 L5.2,-1.8 L5.2,1.8 L12.5,4.5 Z" fill="#e8f0eb"/><circle r="6.4" fill="url(#tc)"/></g></svg></div><h1>AI 工作台</h1><p class="sub">私密终端 · 请输入访问密码</p>
 <input type="password" name="password" placeholder="访问密码" autocomplete="current-password" autofocus required>
 <button type="submit">进入工作台</button>
 <p class="err">${err ? "密码不对，请重试" : ""}</p>
