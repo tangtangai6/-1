@@ -1464,6 +1464,7 @@ function buildHubNodes() {
         const t = ((lv && lv.thresholds) || (lvl && lvl.thresholds) || []).find(x => x.level === d.level) || {};
         const subRows = lvl ? lvl.rows.filter(r => r.level === d.level) : [];
         const sumVe = subRows.reduce((s, r) => s + (N(r.veUsd) || 0), 0);
+        const minVe = fin(N(t.veUsd)) ? d.members * N(t.veUsd) : null;
         return {
           title: `P${d.level} 级社区节点`,
           badge: `${fmt(d.members, 0)} 人`,
@@ -1473,7 +1474,7 @@ function buildHubNodes() {
           href: "#/levels",
           metrics: [
             ["单区门槛", t.zoneUsd != null ? "$" + fmt(N(t.zoneUsd), 0) : "—", ""],
-            ["达级总锁仓", subRows.length ? "$" + cp(sumVe) : "—", "up"],
+            [subRows.length ? "达级总锁仓" : "最低锁仓规模", subRows.length ? "$" + cp(sumVe) : (fin(minVe) ? "≥$" + cp(minVe) : "—"), "up"],
             ["伞下要求", t.contains != null ? `含 P${t.contains}` : "无", ""],
           ],
           spark: veSpark.length > 1 ? veSpark : priceSpark,
