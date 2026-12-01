@@ -22,10 +22,7 @@ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Mic
 .box{width:min(372px,88vw);padding:34px 28px 26px;border-radius:16px;background:rgba(16,19,27,.88);
 border:1px solid rgba(232,184,92,.32);box-shadow:0 28px 80px rgba(0,0,0,.68),0 0 36px rgba(232,184,92,.12);
 text-align:center;backdrop-filter:blur(18px)}
-.logo{width:58px;height:58px;margin:0 auto 16px;border-radius:50%;
-background:radial-gradient(circle at 38% 34%,#fbe09c 0%,#c88b2a 50%,#141822 88%);
-box-shadow:0 0 28px rgba(232,184,92,.4),inset 0 0 10px rgba(255,244,210,.55);
-display:flex;align-items:center;justify-content:center;font:800 19px/1 Menlo,monospace;color:#090b10}
+.logo{width:64px;height:64px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 18px rgba(140,235,115,.22))}
 h1{margin:0 0 6px;font-size:19px;letter-spacing:.01em}p.sub{margin:0 0 22px;font-size:12.5px;color:#7f8ba3}
 input{width:100%;height:44px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.11);background:#0a0d14;color:#eef2f8;font-size:15px;outline:none;transition:all .15s}
 input:focus{border-color:rgba(232,184,92,.58);box-shadow:0 0 0 3px rgba(232,184,92,.14)}
@@ -35,7 +32,7 @@ button:hover{filter:brightness(1.08)}.err{min-height:18px;margin:10px 0 0;font-s
 .foot{margin:14px 0 0;font-size:11px;color:#5e6a80;letter-spacing:.04em}
 </style></head><body>
 <form class="box" method="post" action="/login" autocomplete="off">
-<div class="logo">LT</div><h1>LGNS 星云工作台</h1><p class="sub">私密终端 · 请输入访问密码</p>
+<div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" fill="none"><defs><linearGradient id="tc" x1="15%" y1="88%" x2="85%" y2="12%"><stop offset="0%" stop-color="#22c55e"/><stop offset="46%" stop-color="#5ce1e6"/><stop offset="76%" stop-color="#d966ff"/><stop offset="100%" stop-color="#ff66d9"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="#132617" stroke="#2c4b32" stroke-width="2.2"/><text x="23" y="42.5" font-size="27" font-weight="600" text-anchor="middle" fill="#c7f871" font-family="'PingFang SC','Microsoft YaHei',sans-serif">糖</text><g transform="translate(47.2 34.5) rotate(36)"><path d="M-12.5,-4.5 L-5.2,-1.8 L-5.2,1.8 L-12.5,4.5 Z" fill="#e8f0eb"/><path d="M12.5,-4.5 L5.2,-1.8 L5.2,1.8 L12.5,4.5 Z" fill="#e8f0eb"/><circle r="6.4" fill="url(#tc)"/></g></svg></div><h1>LGNS 星云工作台</h1><p class="sub">私密终端 · 请输入访问密码</p>
 <input type="password" name="password" placeholder="访问密码" autocomplete="current-password" autofocus required>
 <button type="submit">进入工作台</button>
 <p class="err">${err ? "密码不对，请重试" : ""}</p>
