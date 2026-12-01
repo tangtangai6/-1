@@ -394,15 +394,18 @@ details.fold[open]>summary::before{content:"▾ "}
 .nebula-stage{
   position:relative;border-radius:16px;border:1px solid var(--line);
   background:
-    radial-gradient(480px 380px at 11% 50%, rgba(232,184,92,.11), transparent 68%),
+    radial-gradient(480px 380px at 8% 50%, rgba(232,184,92,.11), transparent 68%),
     radial-gradient(620px 420px at 78% 28%, rgba(82,132,235,.07), transparent 70%),
     rgba(10,12,18,.88);
-  padding:22px 24px;min-height:610px;overflow:hidden;box-shadow:var(--sh);
+  padding:16px 18px;min-height:600px;overflow:hidden;box-shadow:var(--sh);
 }
 :root:not([data-theme="dark"]) .nebula-stage{
   background:
-    radial-gradient(460px 360px at 11% 50%, rgba(196,132,29,.11), transparent 68%),
+    radial-gradient(460px 360px at 8% 50%, rgba(196,132,29,.11), transparent 68%),
     rgba(255,255,255,.92);
+}
+.nebula-canvas{
+  position:relative;width:100%;min-height:560px;
 }
 .nebula-svg{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;
@@ -414,42 +417,47 @@ details.fold[open]>summary::before{content:"▾ "}
   stroke:url(#goldFlow);stroke-width:2;filter:drop-shadow(0 0 6px rgba(232,184,92,.48));
 }
 .nebula-svg path.edge.pulse{
-  fill:none;stroke:rgba(247,213,139,.88);stroke-width:2;stroke-dasharray:6 18;
+  fill:none;stroke:rgba(247,213,139,.9);stroke-width:2;stroke-dasharray:6 18;
   animation:edgeFlow 2.6s linear infinite;
 }
 @keyframes edgeFlow{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
 
-/* 横向布局（参考图 2） */
+/* 4 列向右级联星图布局（核心 -> 一级节点 -> 二级卡片 -> 右侧自适应连线详情画板） */
 .nebula-grid{
   position:relative;z-index:2;
-  display:grid;grid-template-columns:196px 226px minmax(0,1fr);gap:34px;align-items:center;
-  min-height:560px;
+  display:flex;align-items:center;gap:28px;min-height:560px;width:100%;
 }
+.nebula-grid.wide-detail{gap:20px}
+.nebula-grid.wide-detail .core-col{width:124px}
+.nebula-grid.wide-detail .core-wrap,.nebula-grid.wide-detail .core-canvas{width:120px;height:120px}
+.nebula-grid.wide-detail .core-info .c-px{font-size:16px}
+.nebula-grid.wide-detail .hub-nodes{width:176px}
+.nebula-grid.wide-detail .branch-panel{width:220px}
 
 /* 左侧星云粒子核心 */
-.core-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.core-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:150px;flex:none}
 .core-wrap{
-  position:relative;width:186px;height:186px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  position:relative;width:146px;height:146px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
 }
-.core-canvas{position:absolute;inset:0;width:186px;height:186px;border-radius:50%;pointer-events:none}
+.core-canvas{position:absolute;inset:0;width:146px;height:146px;border-radius:50%;pointer-events:none}
 .core-info{
   position:relative;z-index:2;text-align:center;pointer-events:none;
   padding:8px 10px;border-radius:12px;
 }
-.core-info .c-lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);opacity:.9;font-family:var(--mono)}
-.core-info .c-px{font:800 22px/1.15 var(--mono);color:#fff;text-shadow:0 0 18px rgba(232,184,92,.55);margin:2px 0}
+.core-info .c-lbl{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);opacity:.9;font-family:var(--mono)}
+.core-info .c-px{font:800 19px/1.15 var(--mono);color:#fff;text-shadow:0 0 18px rgba(232,184,92,.55);margin:2px 0;white-space:nowrap}
 :root:not([data-theme="dark"]) .core-info .c-px{color:#261a05;text-shadow:none}
 .core-info .c-sub{font:600 11px var(--mono)}
 .core-meta{
-  display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);
   text-align:center;font-family:var(--mono);
 }
 .core-meta b{color:var(--ink);font-weight:600}
 
 /* 一级模块节点列表 */
-.hub-nodes{display:flex;flex-direction:column;gap:8px}
+.hub-nodes{display:flex;flex-direction:column;gap:7px;width:196px;flex:none}
 .hnode{
-  display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;cursor:pointer;
+  display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:10px;cursor:pointer;
   background:rgba(18,22,31,.88);border:1px solid var(--line);text-align:left;width:100%;
   transition:all .16s ease;position:relative;overflow:hidden;
 }
@@ -461,7 +469,7 @@ details.fold[open]>summary::before{content:"▾ "}
 }
 :root:not([data-theme="dark"]) .hnode.on{background:linear-gradient(135deg, rgba(229,169,60,.18), #fff)}
 .hnode-orb{
-  width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;
+  width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;
   background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.18), rgba(14,18,27,.95));
   border:1px solid rgba(255,255,255,.12);color:var(--ink2);
 }
@@ -470,69 +478,100 @@ details.fold[open]>summary::before{content:"▾ "}
   border-color:var(--gold2);color:#090b10;box-shadow:0 0 14px rgba(232,184,92,.45);
 }
 .hnode-body{min-width:0;flex:1}
-.hnode-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.hnode-cnt{font:700 14px var(--mono);color:var(--ink)}
+.hnode-top{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+.hnode-cnt{font:700 13px var(--mono);color:var(--ink);white-space:nowrap}
 .hnode.on .hnode-cnt{color:var(--gold2)}
 :root:not([data-theme="dark"]) .hnode.on .hnode-cnt{color:#7c4d08}
-.hnode-en{font:600 9px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.hnode-name{display:block;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hnode-en{font:600 8px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.hnode-name{display:block;font-size:11px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hnode.on .hnode-name{color:var(--ink)}
 
-/* 右侧二级展开分支（左卡片 + 右指标条，复刻参考图 2） */
-.branch-panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* 第 3 列：二级分支卡片列表 */
+.branch-panel{display:flex;flex-direction:column;gap:8px;width:248px;flex:none}
 .branch-hd{
-  display:flex;align-items:center;gap:10px;padding:2px 2px 6px;flex-wrap:wrap;
-  border-bottom:1px solid var(--line2);margin-bottom:2px;
+  display:flex;align-items:center;gap:8px;padding:0 2px 6px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line2);
 }
-.branch-hd b{font-size:14px;color:var(--gold2)}
+.branch-hd b{font-size:13px;color:var(--gold2)}
 :root:not([data-theme="dark"]) .branch-hd b{color:#7c4d08}
-.branch-hd span{font-size:12px;color:var(--muted)}
-.branch-rows{display:flex;flex-direction:column;gap:10px}
-.b-row{
-  display:grid;grid-template-columns:minmax(220px,295px) minmax(0,1fr);gap:24px;align-items:center;
-}
+.branch-hd span{font-size:11px;color:var(--muted)}
+.branch-rows{display:flex;flex-direction:column;gap:8px}
 .b-card{
-  display:block;padding:11px 14px;border-radius:10px;
-  background:rgba(19,23,32,.9);border:1px solid rgba(232,184,92,.24);
+  display:block;width:100%;text-align:left;cursor:pointer;padding:9px 11px;border-radius:10px;
+  background:rgba(19,23,32,.9);border:1px solid var(--line);
   color:var(--ink);text-decoration:none!important;transition:all .16s ease;
-  box-shadow:0 4px 16px rgba(0,0,0,.26);
+  box-shadow:0 4px 16px rgba(0,0,0,.24);overflow:hidden;
 }
 :root:not([data-theme="dark"]) .b-card{background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.06)}
 .b-card:hover{
-  border-color:var(--gold);transform:translateY(-1px);
-  box-shadow:0 0 22px rgba(232,184,92,.2);text-decoration:none;
+  border-color:rgba(232,184,92,.55);transform:translateX(2px);
+  box-shadow:0 0 20px rgba(232,184,92,.18);
 }
-.b-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
-.b-card-top b{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b-card-meta{display:flex;align-items:baseline;gap:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
-.b-card-meta strong{font-family:var(--mono);color:var(--ink);font-weight:700}
+.b-card.on{
+  border-color:var(--gold);
+  background:linear-gradient(135deg, rgba(232,184,92,.18), rgba(19,23,32,.96));
+  box-shadow:0 0 24px rgba(232,184,92,.25),inset 0 1px 0 rgba(247,213,139,.22);
+}
+:root:not([data-theme="dark"]) .b-card.on{background:linear-gradient(135deg, rgba(229,169,60,.18), #fff)}
+.b-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.b-card-top b{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-card-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--muted)}
+.b-card-meta strong{font-family:var(--mono);color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.b-card-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:48%;text-align:right}
+.b-card-spark{margin-top:5px;height:20px}
+.b-card-spark .spark{height:20px}
 
-.b-strip{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center;
-  padding:9px 13px;border-radius:10px;background:rgba(15,19,27,.86);border:1px solid var(--line);
+/* 第 4 列：右侧流光连线展开的三级实时详情画板（自适应填满视口，零裁切） */
+.detail-panel{
+  flex:1 1 0;min-width:0;align-self:stretch;
+  display:flex;flex-direction:column;border-radius:14px;
+  background:rgba(13,16,23,.94);border:1px solid var(--goldbd);
+  box-shadow:0 16px 48px rgba(0,0,0,.48),0 0 28px rgba(232,184,92,.12);
+  overflow:hidden;max-height:760px;
 }
-:root:not([data-theme="dark"]) .b-strip{background:var(--panel2)}
-.b-m{min-width:0}
-.b-m span{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b-m b{display:block;font:700 12.5px var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b-m-spark{min-width:64px}
+:root:not([data-theme="dark"]) .detail-panel{background:rgba(255,255,255,.97)}
+.detail-hd{
+  display:flex;align-items:center;gap:8px;padding:11px 15px;flex-wrap:wrap;flex:none;
+  background:linear-gradient(90deg, rgba(232,184,92,.14), rgba(18,22,31,.9));
+  border-bottom:1px solid var(--line);
+}
+:root:not([data-theme="dark"]) .detail-hd{background:linear-gradient(90deg, rgba(229,169,60,.14), #f8fafc)}
+.detail-hd b{font-size:13.5px;color:var(--gold2)}
+:root:not([data-theme="dark"]) .detail-hd b{color:#7c4d08}
+.detail-body{
+  padding:14px 16px 18px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:480px;
+  scrollbar-color:rgba(232,184,92,.3) transparent;scrollbar-width:thin;
+}
+.detail-body .ph{margin:0 0 12px}
+.detail-body .ph h1{font-size:16.5px}
+.detail-body .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.detail-body .grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nebula-grid.wide-detail .detail-body .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nebula-grid.wide-detail .detail-body .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.detail-body .wb-split{grid-template-columns:1fr}
+.nebula-grid.wide-detail .detail-body .wb-split{grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr)}
+.detail-body .alloc{grid-template-columns:repeat(3,minmax(0,1fr))}
+.detail-body .sumlist{grid-template-columns:1fr}
+.detail-body .sec{margin:16px 0 8px}
 
 /* 纵向星图模式（复刻参考图 1） */
+.nebula-stage.vertical{overflow-x:hidden}
+.nebula-stage.vertical .nebula-canvas{width:100%}
 .nebula-stage.vertical .nebula-grid{
-  grid-template-columns:1fr;gap:26px;min-height:auto;
+  flex-direction:column;align-items:stretch;gap:28px;min-height:auto;
 }
-.nebula-stage.vertical .core-col{flex-direction:row;justify-content:center;gap:18px}
-.nebula-stage.vertical .core-wrap{width:124px;height:124px}
-.nebula-stage.vertical .core-canvas{width:124px;height:124px}
+.nebula-stage.vertical .core-col{width:auto;flex-direction:row;justify-content:center;gap:18px}
+.nebula-stage.vertical .core-wrap,.nebula-stage.vertical .core-canvas{width:120px;height:120px}
 .nebula-stage.vertical .core-info .c-px{font-size:17px}
-.nebula-stage.vertical .hub-nodes{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
-}
-.nebula-stage.vertical .branch-rows{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;
-}
-.nebula-stage.vertical .b-row{display:flex;flex-direction:column;gap:8px;align-items:stretch}
-.nebula-stage.vertical .b-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nebula-stage.vertical .hub-nodes{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nebula-stage.vertical .branch-panel{width:100%}
+.nebula-stage.vertical .branch-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.nebula-stage.vertical .detail-panel{width:100%;min-width:0;max-height:none}
+.nebula-stage.vertical .detail-body{overflow:visible;min-height:auto}
+.nebula-stage.vertical .detail-body .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nebula-stage.vertical .detail-body .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nebula-stage.vertical .detail-body .wb-split{grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr)}
+.nebula-stage.vertical .detail-body .sumlist{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* =====================================================================
    多钱包关注工作台（Watchlist Workbench — 复刻参考图 1 & 图 3）
@@ -602,17 +641,22 @@ details.fold[open]>summary::before{content:"▾ "}
 
 /* ===== 响应式 ===== */
 @media (max-width:1280px){
-  .nebula-grid{grid-template-columns:160px 188px minmax(0,1fr);gap:22px}
-  .core-wrap,.core-canvas{width:154px;height:154px}
-  .b-row{grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:16px}
   .hsearch{width:165px}
+  .nebula-grid{gap:20px}
+  .core-col{width:130px}.core-wrap,.core-canvas{width:126px;height:126px}.core-info .c-px{font-size:16px}
+  .hub-nodes{width:176px}.branch-panel{width:214px}
 }
-@media (max-width:1080px){
+@media (max-width:960px){
   .g5,.g6{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .nebula-grid{grid-template-columns:1fr;gap:18px;min-height:auto}
+  .nebula-stage{overflow-x:hidden;padding:14px}
+  .nebula-canvas{width:100%}
+  .nebula-grid{flex-direction:column;align-items:stretch;gap:18px;min-height:auto}
   .nebula-svg{display:none}
-  .hub-nodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .b-row{grid-template-columns:1fr;gap:8px}
+  .core-col{width:100%}
+  .hub-nodes{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .branch-panel{width:100%}
+  .detail-panel{width:100%;min-width:0;max-height:none}
+  .detail-body{overflow:visible;min-height:auto}
   .wb-split{grid-template-columns:1fr}
   .nebula-stage.vertical .hub-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
