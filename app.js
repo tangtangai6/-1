@@ -1371,7 +1371,7 @@ ${sec(Q.lvTab === "rewards" ? "每日奖励榜" : "各级成员", Q.lvTab === "r
   if (cur === "rewards") {
     const totalP = L.rows.filter(r => r.level > 0).length, preP = L.rows.filter(r => r.level > 0 && r.rw).length, allPre = totalP > 0 && preP === totalP;
     if (!allPre && !Q.lvRewards.at && !Q.lvRewards.loading) setTimeout(loadLevelRewards, 0);
-    return html + `<div class="card"><div class="row"><div class="seg" id="lvSeg">${tabs.map(([k, n]) => `<button data-lv="${k}" class="${cur === k ? "on" : ""}">${n}</button>`).join("")}</div><span style="flex:1"></span>${allPre ? `<span class="tag il">后台更新 · ${bj(Math.floor(L.at / 1000), false)}</span>` : `<button class="btn gh sm" id="lvRwReload" ${Q.lvRewards.loading ? "disabled" : ""}>刷新</button>`}</div>${levelRewardsHtml()}<p class="note">奖励来自官方 /community/{地址} 的最新一天记录；排行榜按「增长 + 网络 + 共识」合计从高到低。${allPre ? "已随每 30 分钟构建预计算，打开即显示。" : ""}</p></div>`;
+    return html + `<div class="card"><div class="row"><div class="seg" id="lvSeg">${tabs.map(([k, n]) => `<button data-lv="${k}" class="${cur === k ? "on" : ""}">${n}</button>`).join("")}</div><span style="flex:1"></span>${allPre ? `<span class="tag il">后台更新 · ${bj(Math.floor(L.at / 1000), false)}</span>` : `<button class="btn gh sm" id="lvRwReload" ${Q.lvRewards.loading ? "disabled" : ""}>刷新</button>`}</div>${levelRewardsHtml()}<p class="note">奖励来自官方 /community/{地址} 的最新一天记录；排行榜按「增长 + 网络 + 共识」合计从高到低。${allPre ? "已随每 10 分钟构建预计算，打开即显示。" : ""}</p></div>`;
   }
   return html + `<div class="card"><div class="row"><div class="seg" id="lvSeg">${tabs.map(([k, n]) => `<button data-lv="${k}" class="${cur === k ? "on" : ""}">${n}</button>`).join("")}</div><input id="lvQ" class="ml" style="height:30px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font:12px var(--mono);min-width:200px" placeholder="搜地址（部分即可）" value="${esc(Q.lvQ || "")}" autocomplete="off"><button class="btn gh sm" data-csv="levels">导出 CSV</button></div>
 <div class="scroll maxh mt"><table class="tbl"><thead><tr><th>#</th><th>地址</th><th>等级</th><th class="r">锁仓价值 $</th><th class="r">自身算力</th><th class="r">大区</th><th class="r">二区</th><th class="r">三区</th><th class="r">团队</th><th class="r">直推</th><th>升下一级</th></tr></thead><tbody>${rows.slice(0, 500).map((r, i) => {
@@ -1451,7 +1451,7 @@ function teamLineCsv() {
 
 function teamGrowthBody(addr, embedded = false) {
   const target = String(addr || Q.team.addr || "").toLowerCase();
-  const winBar = `<div class="card"><div class="row"><div class="seg" id="teamSeg">${TEAM_WIN.map(([k, n]) => `<button data-tw="${k}" class="${Q.team.win === k ? "on" : ""}">${n}</button>`).join("")}</div><span class="tag il ml">${Q.team.data && Q.team.for === target ? `协议第 ${Q.team.data.curDay} 天 · 更新于 ${ago(Q.team.data.at || Date.now())}` : "每 30 分钟更新"}</span>${embedded ? `<button type="button" class="btn gh xs" id="teamReloadBtn">↻ 重新查询</button><a class="btn gh xs" href="#/growth/${target}">独立全屏页 ↗</a>` : ""}</div></div>`;
+  const winBar = `<div class="card"><div class="row"><div class="seg" id="teamSeg">${TEAM_WIN.map(([k, n]) => `<button data-tw="${k}" class="${Q.team.win === k ? "on" : ""}">${n}</button>`).join("")}</div><span class="tag il ml">${Q.team.data && Q.team.for === target ? `协议第 ${Q.team.data.curDay} 天 · 更新于 ${ago(Q.team.data.at || Date.now())}` : "每 10 分钟更新"}</span>${embedded ? `<button type="button" class="btn gh xs" id="teamReloadBtn">↻ 重新查询</button><a class="btn gh xs" href="#/growth/${target}">独立全屏页 ↗</a>` : ""}</div></div>`;
   if (!target) return (embedded ? "" : winBar) + `<div class="card mt"><p class="note" style="margin:0">粘贴任意地址查询。结果按所选时间段的「入金 DAI」分成 4 个分区：≥1 万、5 千–1 万、1 千–5 千、<1 千；分区默认收起，点标题展开。</p></div>`;
   if (Q.team.loading && Q.team.addr === target) {
     const sc = Math.max(0, Math.round((Date.now() - (Q.team.started || Date.now())) / 1000));
@@ -1518,7 +1518,7 @@ function pageGrowth(arg) {
   if (isAddr(arg) && arg.toLowerCase() !== Q.team.addr) { Q.team.addr = arg.toLowerCase(); Q.team.for = ""; Q.team.data = null; Q.team.err = ""; }
   const head = ph("团队新增业绩", "输入任意地址，看它伞下今天 / 昨天 / 近 7 天的新增，按入金分成 4 个分区。");
   const form = `<div class="card"><form class="form" id="teamForm"><input id="teamIn" placeholder="输入 0x 团队长地址" value="${esc(Q.team.addr)}" autocomplete="off" spellcheck="false"><button class="btn">查询</button></form>
-<div class="row mt"><div class="seg" id="teamSeg">${TEAM_WIN.map(([k, n]) => `<button data-tw="${k}" class="${Q.team.win === k ? "on" : ""}">${n}</button>`).join("")}</div><span class="tag il ml">${Q.team.data ? `协议第 ${Q.team.data.curDay} 天 · 更新于 ${ago(Q.team.data.at || Date.now())}` : "每 30 分钟更新"}</span></div></div>`;
+<div class="row mt"><div class="seg" id="teamSeg">${TEAM_WIN.map(([k, n]) => `<button data-tw="${k}" class="${Q.team.win === k ? "on" : ""}">${n}</button>`).join("")}</div><span class="tag il ml">${Q.team.data ? `协议第 ${Q.team.data.curDay} 天 · 更新于 ${ago(Q.team.data.at || Date.now())}` : "每 10 分钟更新"}</span></div></div>`;
   return head + form + teamGrowthBody(Q.team.addr, false);
 }
 
@@ -1911,7 +1911,7 @@ function buildHubNodes() {
           main: "升级名单 / 大额锁仓 / 新增大户动态",
           sub: "对比每轮快照自动标出核心变化",
           href: "#/changes",
-          metrics: [["更新频率", "30 分钟/轮", "up"], ["追踪类型", "升级+锁仓+团队", ""], ["数据来源", "链上事件", ""]],
+          metrics: [["更新频率", "10 分钟/轮", "up"], ["追踪类型", "升级+锁仓+团队", ""], ["数据来源", "链上事件", ""]],
           spark: joinSpark.length > 1 ? joinSpark : tvlSpark,
           sparkColor: "#6ba4ff",
         },
