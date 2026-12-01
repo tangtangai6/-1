@@ -1959,6 +1959,7 @@ function renderHubInspector(node, branch, bIdx) {
   if (sub === "market") {
     const selPool = pools[bIdx] || pools[0] || {};
     const kl = Q.klineData[Q.kline];
+    const candles = (kl && kl.candles && kl.candles.length >= 2) ? kl.candles : (Q.kline === "1h" && D.k1 && D.k1.candles && D.k1.candles.length >= 2 ? D.k1.candles : null);
     return `
       <div class="insp-hero">
         <div class="insp-eyebrow">LIQUIDITY & PRICE TELEMETRY <span class="pill ${selPool.kind === 0 ? "gd" : "ok"}">${selPool.kind === 0 ? "主池" : "卫星池"}</span></div>
@@ -1971,7 +1972,7 @@ function renderHubInspector(node, branch, bIdx) {
       </div>
       <div class="insp-sec">
         <div class="insp-sec-hd"><span class="insp-sec-t">AiLGNS / DAI 主池 K 线</span><div class="seg" id="klSeg">${[["15m", "15分"], ["1h", "1时"], ["4h", "4时"], ["1d", "日线"]].map(([k, n]) => `<button data-kl="${k}" class="${Q.kline === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
-        ${kl && kl.candles && kl.candles.length >= 2 ? candleChart(kl.candles) : `<div class="empty">正在读取 K 线数据…</div>`}
+        ${candles ? candleChart(candles) : `<div class="empty">正在读取 K 线数据…</div>`}
       </div>
       <div class="insp-sec">
         <div class="insp-sec-hd"><span class="insp-sec-t">五大交易池深度对照</span></div>
