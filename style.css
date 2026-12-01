@@ -659,24 +659,49 @@ details.fold[open]>summary::before{content:"▾ "}
 .addr-top-bar .form input{height:34px}
 .addr-top-bar .form .btn{height:34px}
 
-/* 纵向星图模式（复刻参考图 1） */
-.nebula-stage.vertical{overflow-x:hidden}
-.nebula-stage.vertical .nebula-canvas{width:100%}
-.nebula-stage.vertical .nebula-grid{
-  flex-direction:column;align-items:stretch;gap:28px;min-height:auto;
+/* 纵向星图模式（复刻参考图 1：顶核 -> 单行节点扇形展开 -> 二级卡片横排 -> 下方全息情报板） */
+.nebula-stage.vertical{overflow:hidden;padding:20px 20px 24px}
+.nebula-stage.vertical .nebula-canvas{width:100%;min-height:auto;display:block}
+.nebula-stage.vertical .nebula-grid,
+.nebula-stage.vertical .nebula-grid.stage-1,
+.nebula-stage.vertical .nebula-grid.stage-2,
+.nebula-stage.vertical .nebula-grid.stage-3,
+.nebula-stage.vertical .nebula-grid.stage-3.wide-detail{
+  flex-direction:column;align-items:center;justify-content:flex-start;gap:34px;min-height:auto;width:100%;
 }
-.nebula-stage.vertical .core-col{width:auto;flex-direction:row;justify-content:center;gap:18px}
-.nebula-stage.vertical .core-wrap,.nebula-stage.vertical .core-canvas{width:120px;height:120px}
-.nebula-stage.vertical .core-info .c-px{font-size:17px}
-.nebula-stage.vertical .hub-nodes{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.nebula-stage.vertical .branch-panel{width:100%}
-.nebula-stage.vertical .branch-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.nebula-stage.vertical .detail-panel{width:100%;min-width:0;max-height:none}
+.nebula-stage.vertical .nebula-grid .core-col{
+  width:100%;flex-direction:row;justify-content:center;align-items:center;gap:18px;
+}
+.nebula-stage.vertical .nebula-grid .core-wrap,
+.nebula-stage.vertical .nebula-grid .core-canvas{width:132px;height:132px}
+.nebula-stage.vertical .nebula-grid .core-info .c-px{font-size:17px}
+.nebula-stage.vertical .nebula-grid .core-meta{align-items:flex-start;text-align:left}
+
+/* 一级节点在纵向模式下单行一字排开（无连线交叉，完全贴合参考图 1） */
+.nebula-stage.vertical .nebula-grid .hub-nodes{
+  width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;
+}
+.nebula-stage.vertical .hnode{
+  flex-direction:column;align-items:center;text-align:center;padding:10px 8px;gap:6px;
+}
+.nebula-stage.vertical .hnode:hover{transform:translateY(-2px)}
+.nebula-stage.vertical .hnode-body{width:100%}
+.nebula-stage.vertical .hnode-top{justify-content:center;gap:5px}
+.nebula-stage.vertical .hnode-en{display:none}
+.nebula-stage.vertical .hnode-name{font-size:11.5px;text-align:center}
+
+/* 二级卡片横排居中展开 */
+.nebula-stage.vertical .nebula-grid .branch-panel{width:100%;gap:0}
+.nebula-stage.vertical .branch-hd{display:none}
+.nebula-stage.vertical .branch-rows{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;width:100%;
+}
+.nebula-stage.vertical .b-card:hover{transform:translateY(-2px)}
+
+/* 三级情报板在下方全宽展开 */
+.nebula-stage.vertical .nebula-grid .detail-panel{width:100%;flex:none;min-width:0;max-height:none}
 .nebula-stage.vertical .detail-body{overflow:visible;min-height:auto}
-.nebula-stage.vertical .detail-body .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.nebula-stage.vertical .detail-body .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.nebula-stage.vertical .detail-body .wb-split{grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr)}
-.nebula-stage.vertical .detail-body .sumlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nebula-stage.vertical .stage-hint{margin:4px auto 0;align-items:center;text-align:center;max-width:460px}
 
 /* =====================================================================
    多钱包关注工作台（Watchlist Workbench — 复刻参考图 1 & 图 3）
