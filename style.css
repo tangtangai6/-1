@@ -92,25 +92,26 @@ button{font:inherit;color:inherit}
 .h-dots i{width:5px;height:5px;border-radius:50%;background:var(--up);box-shadow:0 0 6px var(--up);display:block}
 .h-dots i.off{background:var(--dn);box-shadow:0 0 6px var(--dn)}
 
-/* 顶部双语胶囊 Dock */
+/* 顶部双语胶囊 Dock（极简双核：星云中枢 + 查地址） */
 .topnav{
-  display:flex;align-items:center;gap:3px;padding:4px 6px;
+  display:inline-flex;align-items:center;gap:4px;padding:4px 5px;
   border-radius:999px;background:rgba(255,255,255,.035);border:1px solid var(--line);
-  overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;max-width:960px;
+  margin:0 auto;flex:none;
 }
 :root:not([data-theme="dark"]) .topnav{background:rgba(15,23,42,.04)}
-.topnav::-webkit-scrollbar{display:none}
 .topnav a{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:4px 12px;border-radius:999px;color:var(--ink2);text-decoration:none!important;
-  flex:none;transition:all .16s ease;border:1px solid transparent;line-height:1.15;
+  display:flex;align-items:center;gap:7px;
+  padding:6px 18px;border-radius:999px;color:var(--ink2);text-decoration:none!important;
+  flex:none;transition:all .16s ease;border:1px solid transparent;line-height:1.1;
 }
-.topnav a span{font-size:12px;font-weight:600;white-space:nowrap}
-.topnav a em{font-style:normal;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:1px;font-family:var(--mono)}
+.topnav a .tn-ic{font-size:13px;opacity:.85}
+.topnav a .tn-tx{display:flex;flex-direction:column;align-items:flex-start}
+.topnav a span{font-size:12.5px;font-weight:600;white-space:nowrap}
+.topnav a em{font-style:normal;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:1px;font-family:var(--mono)}
 .topnav a:hover{color:var(--ink);background:rgba(255,255,255,.055)}
 .topnav a.on{
-  background:linear-gradient(135deg, rgba(232,184,92,.24), rgba(182,124,34,.14));
-  border-color:var(--goldbd);color:var(--gold2);box-shadow:0 0 18px rgba(232,184,92,.16);
+  background:linear-gradient(135deg, rgba(232,184,92,.22), rgba(182,124,34,.12));
+  border-color:var(--goldbd);color:var(--gold2);box-shadow:0 0 20px rgba(232,184,92,.18);
 }
 :root:not([data-theme="dark"]) .topnav a.on{color:#7c4d08;background:linear-gradient(135deg, rgba(229,169,60,.24), rgba(196,132,29,.12))}
 .topnav a.on em{color:var(--gold)}
@@ -392,47 +393,73 @@ details.fold[open]>summary::before{content:"▾ "}
 .hub-bar .sub{font-size:12px;color:var(--muted)}
 
 .nebula-stage{
-  position:relative;border-radius:16px;border:1px solid var(--line);
-  background:
-    radial-gradient(480px 380px at 8% 50%, rgba(232,184,92,.11), transparent 68%),
-    radial-gradient(620px 420px at 78% 28%, rgba(82,132,235,.07), transparent 70%),
-    rgba(10,12,18,.88);
-  padding:16px 18px;min-height:600px;overflow:hidden;box-shadow:var(--sh);
+  position:relative;border-radius:18px;border:1px solid var(--line);
+  background-color:rgba(9,11,16,.92);
+  background-image:
+    radial-gradient(520px 420px at 14% 50%, rgba(232,184,92,.11), transparent 68%),
+    radial-gradient(560px 380px at 84% 24%, rgba(82,132,235,.07), transparent 70%),
+    radial-gradient(rgba(255,255,255,.065) 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%, 24px 24px;
+  padding:20px 22px;min-height:610px;overflow:hidden;box-shadow:var(--sh);
 }
 :root:not([data-theme="dark"]) .nebula-stage{
-  background:
-    radial-gradient(460px 360px at 8% 50%, rgba(196,132,29,.11), transparent 68%),
-    rgba(255,255,255,.92);
+  background-color:rgba(255,255,255,.94);
+  background-image:
+    radial-gradient(460px 360px at 12% 50%, rgba(196,132,29,.10), transparent 68%),
+    radial-gradient(rgba(15,23,42,.08) 1px, transparent 1px);
+  background-size:100% 100%, 24px 24px;
 }
 .nebula-canvas{
-  position:relative;width:100%;min-height:560px;
+  position:relative;width:100%;min-height:570px;display:flex;align-items:center;
 }
 .nebula-svg{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;
 }
 .nebula-svg path.edge{
-  fill:none;stroke:rgba(148,163,184,.24);stroke-width:1.25;transition:stroke .2s,opacity .2s;
+  fill:none;stroke:rgba(148,163,184,.22);stroke-width:1.25;transition:stroke .2s,opacity .2s;
 }
 .nebula-svg path.edge.act{
   stroke:url(#goldFlow);stroke-width:2;filter:drop-shadow(0 0 6px rgba(232,184,92,.48));
 }
 .nebula-svg path.edge.pulse{
-  fill:none;stroke:rgba(247,213,139,.9);stroke-width:2;stroke-dasharray:6 18;
+  fill:none;stroke:rgba(247,213,139,.92);stroke-width:2;stroke-dasharray:6 18;
   animation:edgeFlow 2.6s linear infinite;
 }
 @keyframes edgeFlow{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
 
-/* 4 列向右级联星图布局（核心 -> 一级节点 -> 二级卡片 -> 右侧自适应连线详情画板） */
+/* 逐级展开星云网格（阶段1居中，点一级展二级，点二级展三级情报板） */
 .nebula-grid{
   position:relative;z-index:2;
-  display:flex;align-items:center;gap:28px;min-height:560px;width:100%;
+  display:flex;align-items:center;gap:36px;min-height:570px;width:100%;
+  transition:gap .2s ease;
 }
-.nebula-grid.wide-detail{gap:20px}
-.nebula-grid.wide-detail .core-col{width:124px}
-.nebula-grid.wide-detail .core-wrap,.nebula-grid.wide-detail .core-canvas{width:120px;height:120px}
-.nebula-grid.wide-detail .core-info .c-px{font-size:16px}
-.nebula-grid.wide-detail .hub-nodes{width:176px}
-.nebula-grid.wide-detail .branch-panel{width:220px}
+.nebula-grid.stage-1{justify-content:center;gap:56px}
+.nebula-grid.stage-1 .core-col{width:196px}
+.nebula-grid.stage-1 .core-wrap,.nebula-grid.stage-1 .core-canvas{width:186px;height:186px}
+.nebula-grid.stage-1 .core-info .c-px{font-size:22px}
+.nebula-grid.stage-1 .hub-nodes{width:256px;gap:9px}
+.nebula-grid.stage-2{justify-content:center;gap:46px}
+.nebula-grid.stage-2 .core-col{width:176px}
+.nebula-grid.stage-2 .core-wrap,.nebula-grid.stage-2 .core-canvas{width:168px;height:168px}
+.nebula-grid.stage-2 .hub-nodes{width:228px}
+.nebula-grid.stage-2 .branch-panel{width:320px}
+.nebula-grid.stage-3{justify-content:flex-start;gap:28px}
+.nebula-grid.stage-3.wide-detail{gap:20px}
+.nebula-grid.stage-3.wide-detail .core-col{width:124px}
+.nebula-grid.stage-3.wide-detail .core-wrap,.nebula-grid.stage-3.wide-detail .core-canvas{width:120px;height:120px}
+.nebula-grid.stage-3.wide-detail .core-info .c-px{font-size:16px}
+.nebula-grid.stage-3.wide-detail .hub-nodes{width:176px}
+.nebula-grid.stage-3.wide-detail .branch-panel{width:220px}
+
+/* 阶段提示水印 */
+.stage-hint{
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:260px;
+  padding:14px 16px;border-radius:12px;border:1px dashed rgba(232,184,92,.22);
+  background:rgba(15,18,26,.45);color:var(--muted);font-size:12px;line-height:1.6;
+}
+.stage-hint b{color:var(--gold2);font-size:12.5px}
+:root:not([data-theme="dark"]) .stage-hint{background:rgba(255,255,255,.7)}
+:root:not([data-theme="dark"]) .stage-hint b{color:#7c4d08}
 
 /* 左侧星云粒子核心 */
 .core-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:150px;flex:none}
@@ -521,38 +548,116 @@ details.fold[open]>summary::before{content:"▾ "}
 .b-card-spark{margin-top:5px;height:20px}
 .b-card-spark .spark{height:20px}
 
-/* 第 4 列：右侧流光连线展开的三级实时详情画板（自适应填满视口，零裁切） */
+/* 第 4 列：全息情报板（Arkham × Hyperliquid 无嵌套极简暗金风） */
 .detail-panel{
   flex:1 1 0;min-width:0;align-self:stretch;
   display:flex;flex-direction:column;border-radius:14px;
-  background:rgba(13,16,23,.94);border:1px solid var(--goldbd);
-  box-shadow:0 16px 48px rgba(0,0,0,.48),0 0 28px rgba(232,184,92,.12);
-  overflow:hidden;max-height:760px;
+  background:rgba(14,17,24,.92);border:1px solid rgba(232,184,92,.36);
+  box-shadow:0 20px 56px rgba(0,0,0,.55),0 0 32px rgba(232,184,92,.10),inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(16px);overflow:hidden;max-height:740px;
+  animation:inspIn .2s cubic-bezier(.22,1,.36,1);
 }
-:root:not([data-theme="dark"]) .detail-panel{background:rgba(255,255,255,.97)}
+@keyframes inspIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+:root:not([data-theme="dark"]) .detail-panel{background:rgba(255,255,255,.97);box-shadow:0 16px 40px rgba(15,23,42,.08)}
 .detail-hd{
-  display:flex;align-items:center;gap:8px;padding:11px 15px;flex-wrap:wrap;flex:none;
-  background:linear-gradient(90deg, rgba(232,184,92,.14), rgba(18,22,31,.9));
+  display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap;flex:none;
+  background:linear-gradient(90deg, rgba(232,184,92,.10), rgba(14,17,24,0));
   border-bottom:1px solid var(--line);
 }
-:root:not([data-theme="dark"]) .detail-hd{background:linear-gradient(90deg, rgba(229,169,60,.14), #f8fafc)}
-.detail-hd b{font-size:13.5px;color:var(--gold2)}
-:root:not([data-theme="dark"]) .detail-hd b{color:#7c4d08}
+.detail-hd b{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
 .detail-body{
-  padding:14px 16px 18px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:480px;
-  scrollbar-color:rgba(232,184,92,.3) transparent;scrollbar-width:thin;
+  padding:0;overflow-y:auto;overflow-x:hidden;flex:1;min-height:480px;
+  scrollbar-color:rgba(232,184,92,.28) transparent;scrollbar-width:thin;
 }
-.detail-body .ph{margin:0 0 12px}
-.detail-body .ph h1{font-size:16.5px}
-.detail-body .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
-.detail-body .grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
-.nebula-grid.wide-detail .detail-body .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.nebula-grid.wide-detail .detail-body .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.detail-body .wb-split{grid-template-columns:1fr}
-.nebula-grid.wide-detail .detail-body .wb-split{grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr)}
-.detail-body .alloc{grid-template-columns:repeat(3,minmax(0,1fr))}
-.detail-body .sumlist{grid-template-columns:1fr}
-.detail-body .sec{margin:16px 0 8px}
+
+/* 全息情报板内部原子组件（无卡片套卡片，纯 1px Hairline 分区） */
+.insp-hero{
+  padding:16px 18px 14px;
+  background:radial-gradient(360px 140px at 0% 0%, rgba(232,184,92,.09), transparent 72%);
+  border-bottom:1px solid var(--line);
+}
+.insp-eyebrow{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.insp-big-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:5px 0 12px}
+.insp-big{font:700 28px/1.1 var(--mono);letter-spacing:-.025em;color:var(--gold2)}
+:root:not([data-theme="dark"]) .insp-big{color:#7c4d08}
+.insp-unit{font:500 12px var(--mono);color:var(--muted)}
+.insp-strip{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  padding-top:11px;border-top:1px solid var(--line2);
+}
+.insp-strip.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.insp-m span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px}
+.insp-m b{display:block;font:600 13.5px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.insp-sec{padding:14px 18px;border-bottom:1px solid var(--line2)}
+.insp-sec:last-child{border-bottom:0}
+.insp-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.insp-sec-t{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px}
+.insp-sec-t::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(232,184,92,.7)}
+
+.kv-list{display:flex;flex-direction:column}
+.kv-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:7px 4px;border-bottom:1px solid var(--line2);font-size:12.5px;transition:background .12s;
+}
+.kv-row:last-child{border-bottom:0}
+.kv-row:hover{background:rgba(255,255,255,.025)}
+.kv-k{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px;min-width:0}
+.kv-v{font:600 12.5px var(--mono);color:var(--ink);text-align:right;white-space:nowrap}
+
+.insp-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.insp-tbl th{
+  text-align:left;font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.insp-tbl td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.insp-tbl tr:last-child td{border-bottom:0}
+.insp-tbl tbody tr:hover td{background:rgba(232,184,92,.05)}
+.insp-tbl .r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.insp-gauge{display:flex;flex-direction:column;gap:6px}
+.insp-gauge-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.insp-gauge-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));box-shadow:0 0 12px rgba(232,184,92,.45)}
+.insp-gauge-bar.ok i{background:linear-gradient(90deg,#10b981,#34d399)}
+.insp-gauge-bar.dn i{background:linear-gradient(90deg,#ef4444,#f87171)}
+
+.insp-note{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;
+  background:rgba(255,255,255,.028);border:1px solid var(--line2);
+  font-size:11.5px;color:var(--ink2);line-height:1.55;
+}
+.insp-note i{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;box-shadow:0 0 8px var(--gold)}
+.insp-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:10px 16px;border-top:1px solid var(--line);background:rgba(255,255,255,.018);flex:none;
+}
+
+/* 独立「查地址」Spotlight 搜索大厅（未查地址时的整洁视觉） */
+.addr-hero{
+  border-radius:18px;border:1px solid var(--line);padding:34px 28px 28px;
+  background-color:rgba(10,12,18,.9);
+  background-image:
+    radial-gradient(520px 260px at 50% 0%, rgba(232,184,92,.13), transparent 70%),
+    radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size:100% 100%, 24px 24px;
+  text-align:center;box-shadow:var(--sh);
+}
+:root:not([data-theme="dark"]) .addr-hero{background-color:rgba(255,255,255,.95)}
+.addr-hero h1{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.addr-hero p{margin:0 auto 18px;max-width:560px;font-size:12.5px;color:var(--muted)}
+.addr-hero .form{max-width:640px;margin:0 auto}
+.addr-hero .form input{height:42px;font-size:13px;border-radius:10px}
+.addr-hero .form .btn{height:42px;padding:0 20px;border-radius:10px}
+.addr-chips{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px}
+
+/* 地址查询后顶部的紧凑检索条 */
+.addr-top-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;
+  padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);
+}
+.addr-top-bar .form{flex:1;min-width:260px}
+.addr-top-bar .form input{height:34px}
+.addr-top-bar .form .btn{height:34px}
 
 /* 纵向星图模式（复刻参考图 1） */
 .nebula-stage.vertical{overflow-x:hidden}

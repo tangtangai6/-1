@@ -99,8 +99,8 @@ const call = (to, sel, ...args) => ({ to, data: SEL[sel] + args.map(a => typeof 
 
 /* ================= 数据层 ================= */
 const D = { at: 0, health: {} };
-const Q = { burnDay: 0, burners: {}, elig: null, eligAddr: "", addr: null, addrQ: "", addrTab: "assets", addrLayout: "horizontal", addrShowAll: false, holders: [], holdersNext: null, holdersBusy: false, rank: "day", rankData: {}, kline: "1h", klineData: {}, burnSearch: "", calc: {}, perms: null, permsBusy: false, actOff: 0, team: { addr: "", for: "", win: "d7", data: null, loading: false, err: "", q: "", sort: "dai", dir: -1, open: [false, false, false, false], bpage: [0, 0, 0, 0], started: 0, tick: null }, lvRewards: { at: 0, rows: null, loading: false, done: 0, total: 0, day: null, error: "" }, hubKey: "market", hubSub: "market", hubLayout: "horizontal", wbSel: "", wbTab: "curve", wbData: {}, wbBusy: false };
-const isView = (...names) => { const p = route().p; return names.includes(p) || (p === "hub" && names.includes(Q.hubSub)); };
+const Q = { burnDay: 0, burners: {}, elig: null, eligAddr: "", addr: null, addrQ: "", addrTab: "", addrBranch: null, addrLayout: "horizontal", holders: [], holdersNext: null, holdersBusy: false, rank: "day", rankData: {}, kline: "1h", klineData: {}, burnSearch: "", calc: {}, perms: null, permsBusy: false, actOff: 0, team: { addr: "", for: "", win: "d7", data: null, loading: false, err: "", q: "", sort: "dai", dir: -1, open: [false, false, false, false], bpage: [0, 0, 0, 0], started: 0, tick: null }, lvRewards: { at: 0, rows: null, loading: false, done: 0, total: 0, day: null, error: "" }, hubKey: "", hubBranch: null, hubSub: "", hubLayout: "horizontal", hubWide: false, wbSel: "", wbTab: "curve", wbData: {}, wbBusy: false };
+const isView = (...names) => { const p = route().p; return names.includes(p) || (p === "hub" && Q.hubBranch != null && names.includes(Q.hubSub)); };
 const HN = { ov: "官方 /overview", feed: "官方 /overview/feed", pw: "官方 /power", em: "官方 /emission", pr: "官方 /protocol", ve: "官方 /ve", pools: "官方 /pools", tb: "官方 /turbine", pol: "官方 /pol", lv: "官方 /level", price: "官方 /price", ga: "官方 /gauge", k1: "官方 /kline", ch: "Anubis 链 RPC", hc: "Blockscout", my: "本地采集器" };
 async function safe(name, fn) { const t = Date.now(); try { const v = await fn(); D.health[name] = { ok: true, ms: Date.now() - t }; return v; } catch (e) { D.health[name] = { ok: false, ms: Date.now() - t, err: String(e.message || e) }; return null; } }
 
@@ -677,14 +677,43 @@ const isWatched = a => watchGet().some(x => x.toLowerCase() === String(a).toLowe
 const watchBtn = a => isAddr(a) ? `<button class="btn gh" type="button" data-watch="${a}">${isWatched(a) ? "★ 已关注" : "☆ 关注"}</button>` : "";
 function toggleWatch(a) { let l = watchGet(); l = isWatched(a) ? l.filter(x => x.toLowerCase() !== a.toLowerCase()) : [a, ...l].slice(0, 30); store.set(WKEY, l); Q.watch = null; render(); }
 function pageAddress(a) {
-  if (a && a !== Q.addrQ) { Q.addrQ = a; Q.actLim = 40; setTimeout(() => loadAddr(a), 0); }
+  if (a && a !== Q.addrQ) { Q.addrQ = a; Q.addrTab = ""; Q.addrBranch = null; Q.actLim = 40; setTimeout(() => loadAddr(a), 0); }
   const wList = watchGet();
-  const sample = (!Q.addr && !wList.length && D.lvl && D.lvl.rows) ? D.lvl.rows.slice(0, 4).map(r => r.a) : [];
+  const sample = (D.lvl && D.lvl.rows) ? D.lvl.rows.slice(0, 5).map(r => r.a) : [];
   const inHub = route().p === "hub";
-  return `${inHub ? "" : ph("查地址 · 地址星云工作台", "余额、算力衰减、排放曲线、等级三区、团队新增业绩、500 资格与链上流水，向右连线逐级展开。")}
-<div class="card"><form class="form" id="addrForm"><input id="addrIn" placeholder="输入 0x 开头的钱包地址，回车展开地址星图" value="${esc(Q.addrQ)}" autocomplete="off" spellcheck="false"><button class="btn">查询星图</button>${watchBtn(Q.addrQ)}</form>
-${(wList.length || sample.length) ? `<div class="row mt" style="gap:6px"><span class="tag il">${wList.length ? "快捷切换关注地址：" : "点击样本体验地址星图："}</span>${(wList.length ? wList.slice(0, 6) : sample).map((ad, i) => `<button type="button" class="btn gh xs" data-aquick="${ad}">${wList.length ? esc(watchLabel(ad, i)) : `P级样本#${i + 1}`} · ${short(ad)}</button>`).join("")}</div>` : ""}</div>
-${Q.addr ? addrView(Q.addr, inHub) : watchSection()}`;
+  if (inHub) {
+    return `<div class="insp-sec"><form class="form" id="addrForm"><input id="addrIn" placeholder="输入 0x 地址，直接打开地址星图" value="${esc(Q.addrQ)}" autocomplete="off" spellcheck="false"><button class="btn sm">查地址星图</button></form>${(wList.length || sample.length) ? `<div class="row mt" style="gap:6px">${(wList.length ? wList.slice(0, 5) : sample).map((ad, i) => `<button type="button" class="btn gh xs" data-aquick="${ad}">${wList.length ? esc(watchLabel(ad, i)) : `P级样本#${i + 1}`} · ${short(ad)}</button>`).join("")}</div>` : ""}</div>${Q.addr ? addrView(Q.addr, true) : ""}`;
+  }
+  if (!Q.addr) {
+    return `
+<div class="addr-hero">
+  <h1>地址星云透视 <span class="pill gd">ADDRESS GRAPH</span></h1>
+  <p>输入任意 Anubis 链 0x 钱包地址，以星云拓扑图逐级展开资产余额、算力衰减、每日排放、等级三区、团队新增业绩与链上流水。</p>
+  <form class="form" id="addrForm">
+    <input id="addrIn" placeholder="粘贴 0x 开头的 42 位钱包地址，回车展开地址星图" value="${esc(Q.addrQ)}" autocomplete="off" spellcheck="false">
+    <button class="btn">展开地址星图</button>
+  </form>
+  ${(wList.length || sample.length) ? `<div class="addr-chips"><span class="tag il">${wList.length ? "快捷切入关注钱包：" : "一键体验 P 级代表地址："}</span>${(wList.length ? wList.slice(0, 6) : sample).map((ad, i) => `<button type="button" class="btn gh xs" data-aquick="${ad}">${wList.length ? esc(watchLabel(ad, i)) : `P级样本 #${i + 1}`} · ${short(ad)}</button>`).join("")}</div>` : ""}
+</div>
+${watchSection()}`;
+  }
+  return `
+<div class="addr-top-bar">
+  <form class="form" id="addrForm">
+    <input id="addrIn" placeholder="切换其他 0x 钱包地址…" value="${esc(Q.addrQ)}" autocomplete="off" spellcheck="false">
+    <button class="btn sm">切换地址</button>
+    ${watchBtn(Q.addrQ)}
+  </form>
+  <div class="row" style="gap:6px">
+    <button type="button" class="btn gh xs" data-copy="${Q.addrQ}">复制</button>
+    <a class="btn gh xs" href="${EXP}/address/${Q.addrQ}" target="_blank" rel="noopener">浏览器 ↗</a>
+    <div class="seg" id="addrLayoutSeg">
+      <button data-alay="horizontal" class="${Q.addrLayout !== "vertical" ? "on" : ""}">横向</button>
+      <button data-alay="vertical" class="${Q.addrLayout === "vertical" ? "on" : ""}">纵向</button>
+    </div>
+  </div>
+</div>
+${addrView(Q.addr, false)}`;
 }
 async function fetchAllCreditActivities(a) {
   const first = await api(`/activity/${a}?limit=100&offset=0`).catch(() => null);
@@ -766,9 +795,86 @@ function levelProgress(l, zoneLines) {
   return `<div class="card mt"><div class="row"><b>等级进度</b><span class="tag il ml">P${cur} → P${next.level}</span><span class="ml">${zr ? `三区达标 ${zMet}/3` : "按锁仓与伞下等级"}</span></div><table class="tbl mt"><thead><tr><th>要求</th><th class="r">当前</th><th class="r">下一级门槛</th><th class="r">还差</th><th>对应直推线（累计入金）</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="note">门槛来自官方 /level；等级按「锁仓价值 + 三个大区业绩（每区都要达标）+ 伞下高等级人数」综合判定。三区地址按链上累计入金排序，与官网结算口径可能略有差异。</p></div>`;
 }
 
+function addrTeamInspector(x) {
+  const target = x.a.toLowerCase(), c = x.c;
+  const d = Q.team.for === target ? Q.team.data : null;
+  const w = Q.team.win, T = d && d.found ? (d.totals[w] || {}) : null;
+  const seg = `<div class="seg" id="teamSeg">${TEAM_WIN.map(([k, n]) => `<button data-tw="${k}" class="${w === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+  const directs = (c && c.directs ? c.directs.slice().sort((p, q) => N(q.activePower) - N(p.activePower)) : []);
+
+  if (Q.team.loading && Q.team.addr === target) {
+    const sc = Math.max(0, Math.round((Date.now() - (Q.team.started || Date.now())) / 1000));
+    if (!Q.team.tick) Q.team.tick = setTimeout(() => { Q.team.tick = null; if (Q.team.loading && isView("growth", "address")) render(); }, 1000);
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">TEAM GROWTH TELEMETRY ${seg}</div>
+        <div class="insp-big-row"><span class="insp-big">${c ? fmt(c.team, 0) : "…"}</span><span class="insp-unit">伞下总成员</span><span class="pill gd">正在穿透查询 ${sc}s…</span></div>
+      </div>
+      <div class="insp-sec"><div class="empty">正在穿透查询伞下新增业绩（大团队可能需要 10–20 秒）…</div></div>`;
+  }
+  Q.team.tick = null;
+
+  if (d && d.found && T) {
+    const q = (Q.team.q || "").trim().toLowerCase();
+    const list = q ? (d.rows || []).filter(r => r.a.includes(q)) : (d.rows || []).slice();
+    const lines = d.lineSummary ? d.lineSummary.map(z => ({ a: z.line, n: z.n, m: z.m })) : teamLines(list, w);
+    const groups = d.tooLarge ? [] : TEAM_BUCKETS.map(([name, lo, hi]) => {
+      const rows = list.filter(r => { const v = r[w].dai || 0; return v >= lo && v < hi; });
+      return { name, cnt: rows.length, sum: rows.reduce((s, r) => s + (r[w].dai || 0), 0), rows };
+    });
+    const maxSum = Math.max(1, ...groups.map(g => g.sum));
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">TEAM GROWTH · 协议第 ${d.curDay} 天 <span class="ml">${seg}</span></div>
+        <div class="insp-big-row"><span class="insp-big">$${cp(T.dai)}</span><span class="insp-unit">伞下入金 DAI</span><span class="pill ok">+${fmt(T.joins, 0)} 新人</span></div>
+        <div class="insp-strip c4">
+          <div class="insp-m"><span>伞下总人数</span><b>${fmt(d.size, 0)}</b></div>
+          <div class="insp-m"><span>新增算力</span><b>${cp(T.power)}</b></div>
+          <div class="insp-m"><span>伞下涡轮</span><b>$${cp(T.turbDai)}</b></div>
+          <div class="insp-m"><span>伞下锁仓</span><b>${fmt(T.veAi, 2)} Ai</b></div>
+        </div>
+      </div>
+      ${groups.length ? `<div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">入金 4 分区分布</span><span class="tag il">${fmt(list.length, 0)} 个活跃地址</span></div>
+        <div class="kv-list">${groups.map((g, gi) => `
+          <div class="kv-row" style="cursor:pointer" data-bk="${gi}">
+            <span class="kv-k"><span>${Q.team.open[gi] ? "▾" : "▸"}</span><b style="color:var(--ink)">${g.name}</b><span class="pill">${fmt(g.cnt, 0)} 人</span></span>
+            <span class="kv-v" style="min-width:120px">$${fmt(g.sum, 0)}</span>
+          </div>
+          <div class="insp-gauge-bar" style="height:4px;margin:-2px 0 6px"><i style="width:${Math.min(100, g.sum / maxSum * 100).toFixed(1)}%"></i></div>
+          ${Q.team.open[gi] ? `<div class="scroll" style="max-height:200px;margin-bottom:8px"><table class="insp-tbl"><thead><tr><th>地址</th><th>直推线</th><th class="r">入金 DAI</th><th class="r">算力</th></tr></thead><tbody>${g.rows.slice(0, 30).map(r => `<tr><td>${addrLink(r.a)}</td><td>${addrLink(r.line)}</td><td class="r">${fmt(r[w].dai, 2)}</td><td class="r">${cp(r[w].power)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">无记录</td></tr>`}</tbody></table></div>` : ""}`).join("")}
+        </div>
+      </div>` : ""}
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">直推线业绩汇总（${lines.length} 条）</span><div class="row" style="gap:6px"><button type="button" class="btn gh xs" id="teamLineCsv">导出直推 CSV</button>${!d.tooLarge ? `<button type="button" class="btn gh xs" id="teamCsv">导出全量 CSV</button>` : ""}</div></div>
+        <div class="scroll" style="max-height:230px"><table class="insp-tbl"><thead><tr><th>直推线</th><th class="r">人数</th><th class="r">入金 DAI</th><th class="r">新加入</th><th class="r">新增算力</th></tr></thead><tbody>${lines.slice(0, 20).map(l => `<tr><td>${addrLink(l.a)}</td><td class="r">${fmt(l.n, 0)}</td><td class="r"><b>${fmt(l.m.dai, 2)}</b></td><td class="r">${fmt(l.m.joins, 0)}</td><td class="r">${cp(l.m.power)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">该时段无直推线新增</td></tr>`}</tbody></table></div>
+      </div>`;
+  }
+
+  // 优雅无割裂兜底：先展示链上实时团队与直推算力排行，并在底部轻提示 Worker 穿透状态
+  const teamNote = d && !d.found ? (d.reason || "该地址近 7 天暂无伞下新增记录") : (Q.team.err && Q.team.addr === target ? Q.team.err : "点下方按钮实时拉取伞下分日入金 / 涡轮 / 锁仓穿透数据");
+  return `
+    <div class="insp-hero">
+      <div class="insp-eyebrow">TEAM OVERVIEW & GROWTH <span class="ml">${seg}</span></div>
+      <div class="insp-big-row"><span class="insp-big">${c ? fmt(c.team, 0) : "—"}</span><span class="insp-unit">伞下总成员</span>${c ? `<span class="pill ok">直推 ${fmt(c.direct, 0)} 人</span>` : ""}</div>
+      <div class="insp-strip">
+        <div class="insp-m"><span>团队有效算力</span><b>${c ? cp(N(c.teamActivePower)) : "—"}</b></div>
+        <div class="insp-m"><span>所在社区层级</span><b>${c ? `第 ${fmt(c.level, 0)} 层` : "—"}</b></div>
+        <div class="insp-m"><span>上级地址</span><b>${c && c.referrer ? short(c.referrer) : "根地址"}</b></div>
+      </div>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-note"><i></i><span>${esc(teamNote)}</span><button type="button" class="btn gh xs ml" id="teamReloadBtn">↻ 重试</button></div>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">核心直推线算力排行（TOP ${Math.min(12, directs.length)}）</span><span class="tag il">实时 /community</span></div>
+      <div class="scroll" style="max-height:240px"><table class="insp-tbl"><thead><tr><th>#</th><th>直推地址</th><th class="r">有效算力</th><th class="r">绑定时间</th></tr></thead><tbody>${directs.slice(0, 12).map((dr, i) => `<tr><td class="mono" style="color:var(--muted)">${i + 1}</td><td>${addrLink(dr.address)}</td><td class="r"><b>${cp(N(dr.activePower))}</b></td><td class="r mono" style="color:var(--muted)">${dr.boundAt ? bj(dr.boundAt, false) : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无直推记录</td></tr>`}</tbody></table></div>
+    </div>`;
+}
+
 function addrView(x, compact = false) {
-  if (x.loading) return `<div class="card mt"><div class="sk" style="height:180px"></div></div>`;
-  if (x.error) return `<div class="verdict no mt">地址格式不对，请输入 0x 开头的 42 位钱包地址</div>`;
+  if (x.loading) return `<div class="nebula-stage"><div class="sk" style="height:260px;border-radius:12px"></div></div>`;
+  if (x.error) return `<div class="insp-note mt"><i></i><span>地址格式不对，请输入 0x 开头的 42 位钱包地址</span></div>`;
   const b = x.bal || {}, ps = x.p && x.p.summary, pl = pricePool() ?? priceNow(), c = x.c, l = x.l, nft = x.n, e = x.e;
   const totalA = D.pw ? N(D.pw.totalActivePower) : null, act = ps ? N(ps.activePower) : null, last = lastEmDay();
   const estDay = fin(act) && fin(totalA) && last ? act / totalA * N(last.communityStatic) : null;
@@ -805,132 +911,183 @@ function addrView(x, compact = false) {
   const teamD = Q.team.for === x.a.toLowerCase() ? Q.team.data : null;
   const teamT = teamD && teamD.found ? (teamD.totals[Q.team.win] || {}) : null;
 
-  const panelAssets = () => `
-    <div class="grid g4">
-      ${kpi("AiLGNS", fmt(b.ai, 6), "", fin(aiUsd) ? `≈ $${fmt(aiUsd, 2)} DAI` : "", info("这个地址持有的 AiLGNS。", "AiLGNS.balanceOf"), "hl")}
-      ${kpi("LGNS（A 链）", fmt(b.lgns, 4), "", "", info("这个地址在 Anubis 链上持有的 LGNS。", "LGNS.balanceOf（9 位小数）"))}
-      ${kpi("DAI（A 链原生 / Gas）", fmt(b.dai, 4), "", "", info("Anubis 链上的 DAI 余额，同时用来付 Gas。", "eth_getBalance"))}
-      ${kpi("长期质押 LGNS", fmt(b.stake, 2), "", "360/600 天质押 + 360 债券合计", info("参与 500 LGNS 销毁要求的长期质押额，需 ≥ 2 万。", "LgnsBurnGate.stakeOf"))}
+  // 全息情报板无框子视图
+  const inspAssets = () => `
+    <div class="insp-hero">
+      <div class="insp-eyebrow">ON-CHAIN PORTFOLIO · ${b.contract ? "CONTRACT" : "EOA WALLET"}</div>
+      <div class="insp-big-row"><span class="insp-big">${fin(aiUsd) ? "$" + cp(aiUsd) : fmt(b.ai, 4)}</span><span class="insp-unit">AiLGNS 估值</span>${l && l.level ? `<span class="pill gd">P${l.level}</span>` : ""}</div>
+      <div class="insp-strip">
+        <div class="insp-m"><span>AiLGNS 持仓</span><b>${fmt(b.ai, 4)}</b></div>
+        <div class="insp-m"><span>LGNS (A链)</span><b>${fmt(b.lgns, 2)}</b></div>
+        <div class="insp-m"><span>DAI (Gas)</span><b>${fmt(b.dai, 2)}</b></div>
+      </div>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">资产与质押核验</span></div>
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-k">长期质押 LGNS (360/600天+债券)</span><span class="kv-v ${(b.stake || 0) >= 20000 ? "up" : ""}">${fmt(b.stake, 2)} LGNS</span></div>
+        <div class="kv-row"><span class="kv-k">500 销毁质押门槛 (≥2万)</span><span class="kv-v">${(b.stake || 0) >= 20000 ? `<span class="pill ok">已达标</span>` : `<span class="pill wn">未达标</span>`}</span></div>
+        <div class="kv-row"><span class="kv-k">治理锁仓 veAiLGNS 价值</span><span class="kv-v">${l ? "$" + fmt(N(l.veUsd), 2) : "—"}</span></div>
+        <div class="kv-row"><span class="kv-k">累计投入 DAI</span><span class="kv-v">${fmt(ps && N(ps.totalDai), 2)} DAI</span></div>
+      </div>
     </div>`;
-  const panelPower = () => `
-    <div class="grid g4">
-      ${kpi("生效算力", fmt(act, 2), "Power", fin(act) && fin(totalA) ? `占全网 ${(act / totalA * 100).toFixed(6)}% · 估日产 ${fmt(estDay, 4)} AiLGNS` : "", info("这个地址当前有效算力、占全网比例，以及按最近结算日估算的每日静态排放。", "/power/{地址} summary.activePower"), "hl")}
-      ${kpi("待生效算力", fmt(ps && N(ps.pendingPower), 2), "Power", "", info("已记上但还没生效的算力。", "/power/{地址} summary.pendingPower"))}
-      ${kpi("累计算力", fmt(ps && N(ps.totalPower), 2), "Power", ps ? `${ps.records} 条记录` : "", info("历史累计纳入的算力。", "/power/{地址} summary.totalPower"))}
-      ${kpi("衰减算力", fmt(decayPower, 2), "Power", `按 ${(DECAY * 100).toFixed(4)}%/天估算`, info("从每笔算力生效日按日复利估算的已衰减量。", "/power/{地址} records.activeFromDay"))}
-      ${kpi("剩余算力", fmt(remainPower, 2), "Power", `官方生效 ${fmt(ps && N(ps.activePower), 2)}`, info("按衰减估算出的当前剩余算力。", "/power/{地址} summary.activePower"))}
-      ${kpi("累计投入", fmt(ps && N(ps.totalDai), 2), "DAI", "", info("累计投入多少 DAI 换算力。", "/power/{地址} summary.totalDai"))}
-    </div>
-    ${pRecs.length ? `<div class="card p0 scroll maxh mt"><table class="tbl"><thead><tr><th>时间（北京）</th><th>类型</th><th class="r">数量</th><th class="r">算力</th><th>状态</th><th>交易</th></tr></thead><tbody>${pRecs.map(r => `<tr><td class="mono">${bj(r.ts)}</td><td>${esc(MN[r.method] || r.method)}</td><td class="r">${r.daiAmount ? fmt(N(r.daiAmount), 2) + " DAI" : r.lgnsAmount ? fmt(N(r.lgnsAmount), 0) + " LGNS" : r.ailgnsAmount ? fmt(N(r.ailgnsAmount), 4) + " AiLGNS" : "—"}</td><td class="r">${fmt(N(r.power), 2)}</td><td>${r.status === "active" ? `<span class="pill ok">生效</span>` : r.status === "queued" ? `<span class="pill wn">排队</span>` : esc(r.status || "")}</td><td>${r.tx ? exLink("tx/" + r.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="card mt"><div class="empty">暂无算力参与记录</div></div>`}`;
-  const panelEmission = () => `
-    <div class="grid g4">
-      ${kpi("最近每日获得", lastCredit ? fmt(N(lastCredit.amount), 4) : "—", "AiLGNS", lastCredit ? `${bj(lastCredit.ts, false)} · 近 7 日均 ${fmt(avg7, 4)}` : "", info("最近一次结算记入的 AiLGNS。", "/emission/{地址} accrued.credits"), "hl")}
-      ${kpi("历史累计获得", fmt(creditedTotal, 4), "AiLGNS", pendingTotal != null ? `已宣称 ${fmt(consumedTotal, 4)} · 未认领 ${fmt(pendingTotal, 4)}` : "", info("链上累计记入的 AiLGNS 排放。", "/emission/{地址} accrued.creditedTotal"))}
-      ${kpi("已激活", fmt(activatedTotal, 4), "AiLGNS", `花费 ${fmt(activatedDai, 2)} DAI · 费用 ${fmt(activatedFee, 2)} DAI`, info("累计激活的 AiLGNS 与花费。", "/emission/{地址} activations"), "or")}
-      ${kpi("生产 NFT", fmt(nft && nft.minted && nft.minted.tokens, 0), "", nft && nft.minted ? `剩余额度 ${fmt(N(nft.minted.remainingCapacityDaiNow), 2)} DAI` : "", info("NFT 数量与剩余收益额度。", "/nft/{地址}"))}
-    </div>
-    ${creditPts.length >= 2 ? `<div class="card mt"><h3>每日排放走势（AiLGNS）</h3>${lineChart(creditPts, { h: 170, fv: v => fmt(v, 4) + " AiLGNS" })}</div>` : ""}
-    ${sec("每日排放明细", credits.length ? `共 ${credits.length} 天 · 合计 ${fmt(credits.reduce((s, r) => s + N(r.amount), 0), 4)} AiLGNS` : "")}
-    ${credits.length ? `<div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>#</th><th>时间（北京）</th><th class="r">当天排放 AiLGNS</th><th class="r">≈ DAI</th><th class="r">占累计</th><th>交易</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map((r, i) => `<tr><td>${i + 1}</td><td class="mono">${bj(r.ts)}</td><td class="r"><b>${fmt(N(r.amount), 4)}</b></td><td class="r">${fin(pl) ? fmt(N(r.amount) * pl, 2) : "—"}</td><td class="r">${fin(creditedTotal) && creditedTotal > 0 ? (N(r.amount) / creditedTotal * 100).toFixed(2) + "%" : "—"}</td><td>${r.tx ? exLink("tx/" + r.tx, "↗") : ""}</td></tr>`).join("")}</tbody></table></div>${(x.creditLimit || 20) < credits.length || !x.creditFull ? `<div style="text-align:center;padding:10px"><button class="btn gh sm" id="creditMore">${x.creditBusy ? "加载中…" : `加载更多（已显示 ${Math.min(x.creditLimit || 20, credits.length)} 条）`}</button></div>` : ""}` : `<div class="card"><div class="empty">${x.creditFull ? "暂无每日记入记录" : "还没有加载每日记录"}</div>${x.creditFull ? "" : `<div style="text-align:center;padding:10px"><button class="btn gh sm" id="creditMore">加载历史记录</button></div>`}</div>`}`;
-  const panelActs = () => `
-    ${sec("涡轮激活记录", `${acts.length} 笔`)}
-    <div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>时间（北京）</th><th class="r">激活 AiLGNS</th><th class="r">花费 DAI</th><th class="r">费用 DAI</th><th>交易</th></tr></thead><tbody>${acts.slice().sort((p, q) => new Date(q.ts) - new Date(p.ts)).map(a => `<tr><td class="mono">${bj(a.ts)}</td><td class="r">${fmt(N(a.amount), 4)}</td><td class="r">${fmt(N(a.daiSpent), 2)}</td><td class="r">${fmt(N(a.fee), 2)}</td><td>${a.tx ? exLink("tx/" + a.tx, "↗") : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">暂无激活记录</td></tr>`}</tbody></table></div>
-    ${sec("社区池累计记账")}
-    <div class="grid g2">
-      ${kpi("生产 NFT", fmt(nft && nft.minted && nft.minted.tokens, 0), "", nft && nft.minted ? `剩余额度 ${fmt(N(nft.minted.remainingCapacityDaiNow), 2)} DAI` : "")}
-      ${kpi("社区池累计记账", nft && nft.poolCredited ? fmt(N(nft.poolCredited.growth) + N(nft.poolCredited.network) + N(nft.poolCredited.consensus), 6) : "—", "AiLGNS", "增长 + 网络 + 共识")}
-    </div>`;
-  const panelLevel = () => c ? `
-    <div class="grid g4">
-      ${kpi("团队人数", fmt(c.team, 0), "人", "", info("伞下所有层级成员总数。", "/community/{地址}"), "hl")}
-      ${kpi("直推人数", fmt(c.direct, 0), "人", "", info("直接推荐的人数。", "/community/{地址}"))}
-      ${kpi("团队有效算力", cp(N(c.teamActivePower)), "Power", "", info("整个团队有效算力。", "/community/{地址}"))}
-      ${kpi("等级", l ? (l.level ? "P" + l.level : "无等级") : "—", "", l ? `锁仓 $${fmt(N(l.veUsd), 2)}` : "", info("锁仓价值与等级。", "/level/{地址}"), "or")}
-    </div>
-    ${levelProgress(l, x.z && x.z.zoneLines)}
-    <p class="note">上级：${c.referrer ? addrLink(c.referrer, c.referrer) : "—"} · 社区层级 ${fmt(c.level, 0)}</p>` : empty("官网没有这个地址的社区与等级数据");
-  const panelDirects = () => c ? `
-    <div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>#</th><th>地址</th><th class="r">有效算力</th><th>绑定时间</th></tr></thead><tbody>${(c.directs || []).slice().sort((p, q) => N(q.activePower) - N(p.activePower)).map((d, i) => `<tr><td>${i + 1}</td><td>${addrLink(d.address)}</td><td class="r">${cp(N(d.activePower))}</td><td class="mono">${d.boundAt ? bj(d.boundAt, false) : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">没有直推</td></tr>`}</tbody></table></div>` : empty("没有直推数据");
-  const panelTeam = () => teamGrowthBody(x.a, true);
-  const panelElig = () => `<div class="card">${Q.elig && Q.elig.addr && Q.elig.addr.toLowerCase() === x.a.toLowerCase() ? eligView(Q.elig) : `<div class="empty">正在读取 500 LGNS 资格…</div>`}</div>`;
-  const panelActivity = () => x.act && x.act.rows && x.act.rows.length
-    ? `<div class="card p0 scroll maxh"><table class="tbl"><thead><tr><th>时间（北京）</th><th>模块</th><th>动作</th><th class="r">数量</th><th>交易</th></tr></thead><tbody>${x.act.rows.map(r => `<tr><td class="mono">${bj(r.ts)}</td><td>${esc(r.module)}</td><td>${esc(MN[r.method] || r.method)}</td><td class="r">${fmt(N(r.amount), 6)}</td><td>${exLink("tx/" + r.tx, "↗")}</td></tr>`).join("")}</tbody></table></div>${x.act.total > x.act.rows.length ? `<div style="text-align:center;margin-top:8px"><button class="btn gh sm" data-act-more>再加载 40 条</button></div>` : ""}`
-    : empty("暂无活动记录");
 
-  // 在首页星云右侧画板里嵌套显示时，用紧凑标签页切换（避免星图套星图）
-  if (compact) {
-    const tabs = [["assets", "资产余额"], ["power", "算力衰减"], ["emission", "收益排放"], ["level", "等级三区"], ["team", "团队新增业绩"], ["activity", "资格与活动"]];
-    const cur = Q.addrTab || "assets";
-    const body = cur === "power" ? panelPower() : cur === "emission" ? panelEmission() + panelActs() : cur === "level" ? panelLevel() + panelDirects() : cur === "team" ? panelTeam() : cur === "activity" ? panelElig() + `<div class="mt">${panelActivity()}</div>` : panelAssets();
+  const inspPower = () => {
+    const ratio = totalPowerNum > 0 ? Math.min(100, Math.max(0, remainPower / totalPowerNum * 100)) : 0;
     return `
-      <div class="card mt"><div class="row"><b class="mono" style="word-break:break-all">${esc(x.a)}</b>${l && l.level ? `<span class="pill gd">P${l.level}</span>` : ""}<span class="ml"><a class="btn gh xs" href="#/address/${x.a}">打开独立地址星图 ↗</a></span> <button class="btn gh xs" data-copy="${x.a}">复制</button></div></div>
-      <div class="seg mt" id="addrCompactSeg">${tabs.map(([k, n]) => `<button data-anode="${k}" class="${cur === k ? "on" : ""}">${n}</button>`).join("")}</div>
-      <div class="mt">${body}</div>`;
+      <div class="insp-hero">
+        <div class="insp-eyebrow">HASHRATE & DECAY TELEMETRY</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(act, 2)}</span><span class="insp-unit">Power 生效算力</span>${fin(estDai) ? `<span class="pill ok">日估 $${fmt(estDai, 2)}</span>` : ""}</div>
+        <div class="insp-strip c4">
+          <div class="insp-m"><span>全网占比</span><b>${fin(act) && fin(totalA) ? (act / totalA * 100).toFixed(4) + "%" : "—"}</b></div>
+          <div class="insp-m"><span>待生效</span><b>${fmt(ps && N(ps.pendingPower), 1)}</b></div>
+          <div class="insp-m"><span>累计衰减</span><b class="dn">${fmt(decayPower, 1)}</b></div>
+          <div class="insp-m"><span>累计投入</span><b>$${cp(ps && N(ps.totalDai))}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">算力留存率（0.2795%/天估算）</span><span class="mono" style="font-size:12px;color:var(--gold2)">${ratio.toFixed(1)}%</span></div>
+        <div class="insp-gauge-bar"><i style="width:${ratio.toFixed(1)}%"></i></div>
+        <div class="kv-list mt">
+          <div class="kv-row"><span class="kv-k">历史累计算力</span><span class="kv-v">${fmt(totalPowerNum, 2)} Power</span></div>
+          <div class="kv-row"><span class="kv-k">衰减估算剩余算力</span><span class="kv-v">${fmt(remainPower, 2)} Power</span></div>
+          <div class="kv-row"><span class="kv-k">预估每日静态排放</span><span class="kv-v up">${fmt(estDay, 4)} AiLGNS</span></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">参与记录（${pRecs.length} 条）</span></div>
+        <div class="scroll" style="max-height:220px"><table class="insp-tbl"><thead><tr><th>时间</th><th>类型</th><th class="r">算力</th><th>状态</th></tr></thead><tbody>${pRecs.slice(0, 20).map(r => `<tr><td class="mono" style="color:var(--muted)">${bj(r.ts, false)}</td><td>${esc(MN[r.method] || r.method)}</td><td class="r"><b>${fmt(N(r.power), 1)}</b></td><td>${r.status === "active" ? `<span class="pill ok">生效</span>` : `<span class="pill wn">排队</span>`}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无算力记录</td></tr>`}</tbody></table></div>
+      </div>`;
+  };
+
+  const inspEmission = () => `
+    <div class="insp-hero">
+      <div class="insp-eyebrow">EMISSION & ACCRUED CREDITS</div>
+      <div class="insp-big-row"><span class="insp-big">${fmt(creditedTotal, 4)}</span><span class="insp-unit">AiLGNS 累计记账</span>${avg7 ? `<span class="pill ok">7日均 ${fmt(avg7, 3)}</span>` : ""}</div>
+      <div class="insp-strip">
+        <div class="insp-m"><span>已宣称</span><b>${fmt(consumedTotal, 4)}</b></div>
+        <div class="insp-m"><span>未认领</span><b class="up">${fmt(pendingTotal, 4)}</b></div>
+        <div class="insp-m"><span>已涡轮激活</span><b>${fmt(activatedTotal, 4)}</b></div>
+      </div>
+    </div>
+    ${creditPts.length >= 2 ? `<div class="insp-sec"><div class="insp-sec-hd"><span class="insp-sec-t">每日排放趋势曲线</span></div>${lineChart(creditPts, { h: 150, fv: v => fmt(v, 4) + " AiLGNS" })}</div>` : ""}
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">每日排放明细（${credits.length} 天）</span>${!x.creditFull ? `<button type="button" class="btn gh xs" id="creditMore">${x.creditBusy ? "加载中…" : "加载全量"}</button>` : ""}</div>
+      <div class="scroll" style="max-height:220px"><table class="insp-tbl"><thead><tr><th>时间</th><th class="r">AiLGNS</th><th class="r">≈ DAI</th><th>Tx</th></tr></thead><tbody>${credits.slice(0, Math.max(20, x.creditLimit || 20)).map(r => `<tr><td class="mono" style="color:var(--muted)">${bj(r.ts, false)}</td><td class="r"><b>${fmt(N(r.amount), 4)}</b></td><td class="r">${fin(pl) ? "$" + fmt(N(r.amount) * pl, 2) : "—"}</td><td>${r.tx ? exLink("tx/" + r.tx, "↗") : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无每日排放记录</td></tr>`}</tbody></table></div>
+    </div>`;
+
+  const inspActs = () => `
+    <div class="insp-hero">
+      <div class="insp-eyebrow">TURBINE ACTIVATIONS & NFT</div>
+      <div class="insp-big-row"><span class="insp-big">${fmt(activatedTotal, 4)}</span><span class="insp-unit">AiLGNS 已激活</span><span class="pill gd">${acts.length} 笔</span></div>
+      <div class="insp-strip">
+        <div class="insp-m"><span>花费 DAI</span><b>$${fmt(activatedDai, 2)}</b></div>
+        <div class="insp-m"><span>手续费</span><b>$${fmt(activatedFee, 2)}</b></div>
+        <div class="insp-m"><span>生产 NFT</span><b>${fmt(nft && nft.minted && nft.minted.tokens, 0)} 枚</b></div>
+      </div>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">涡轮激活流水</span></div>
+      <div class="scroll" style="max-height:260px"><table class="insp-tbl"><thead><tr><th>时间</th><th class="r">激活 Ai</th><th class="r">花费 DAI</th><th>Tx</th></tr></thead><tbody>${acts.slice().sort((p, q) => new Date(q.ts) - new Date(p.ts)).map(a => `<tr><td class="mono" style="color:var(--muted)">${bj(a.ts, false)}</td><td class="r"><b>${fmt(N(a.amount), 4)}</b></td><td class="r">$${fmt(N(a.daiSpent), 2)}</td><td>${a.tx ? exLink("tx/" + a.tx, "↗") : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无激活记录</td></tr>`}</tbody></table></div>
+    </div>`;
+
+  const inspLevel = () => {
+    const th = (D.lv && D.lv.thresholds) || (D.lvl && D.lvl.thresholds) || [];
+    const curLv = N(l && l.level) || 0, next = th.find(t => N(t.level) === curLv + 1);
+    const zs = (l && l.zones || []).map(z => N(z) || 0), zLines = (x.z && x.z.zoneLines) || [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">LEVEL & THREE-ZONE PROGRESS</div>
+        <div class="insp-big-row"><span class="insp-big">${curLv ? "P" + curLv : "无等级"}</span><span class="insp-unit">${next ? `下一级 P${next.level}` : "等级状态"}</span><span class="pill gd">锁仓 $${cp(l && N(l.veUsd))}</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>大区业绩</span><b>$${cp(zs[0] || 0)}</b></div>
+          <div class="insp-m"><span>二区业绩</span><b>$${cp(zs[1] || 0)}</b></div>
+          <div class="insp-m"><span>三区业绩</span><b>$${cp(zs[2] || 0)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">升级门槛核对${next ? `（P${curLv} → P${next.level}）` : ""}</span></div>
+        <div class="kv-list">
+          ${next ? `
+            <div class="kv-row"><span class="kv-k">锁仓门槛 ($${fmt(N(next.veUsd), 0)})</span><span class="kv-v ${(N(l && l.veUsd) || 0) >= N(next.veUsd) ? "up" : "dn"}">${(N(l && l.veUsd) || 0) >= N(next.veUsd) ? "已达标 ✓" : "差 $" + fmt(N(next.veUsd) - (N(l && l.veUsd) || 0), 0)}</span></div>
+            ${["大区", "二区", "三区"].map((nm, i) => {
+              const z = zs[i] || 0, zr = next.zoneUsd != null ? N(next.zoneUsd) : null, zl = zLines[i];
+              return `<div class="kv-row"><span class="kv-k">${nm}${zl && zl.a ? ` · ${addrLink(zl.a)}` : ""}</span><span class="kv-v ${zr && z < zr ? "dn" : "up"}">$${cp(z)}${zr ? (z >= zr ? " ✓" : ` (差 $${cp(zr - z)})`) : ""}</span></div>`;
+            }).join("")}
+          ` : `<div class="insp-note"><i></i><span>${curLv > 0 ? "已达当前最高评估等级或暂无下一级门槛" : "暂未加载官方等级门槛"}</span></div>`}
+        </div>
+      </div>`;
+  };
+
+  const inspActivity = () => `
+    <div class="insp-hero">
+      <div class="insp-eyebrow">500 LGNS GATE & ON-CHAIN FEED</div>
+      <div class="insp-big-row"><span class="insp-big">${x.act ? fmt(x.act.total, 0) : "0"}</span><span class="insp-unit">条链上活动</span></div>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">500 LGNS 销毁资格</span></div>
+      ${Q.elig && Q.elig.addr && Q.elig.addr.toLowerCase() === x.a.toLowerCase() ? eligView(Q.elig) : `<div class="empty">正在读取资格…</div>`}
+    </div>
+    <div class="insp-sec">
+      <div class="insp-sec-hd"><span class="insp-sec-t">链上交互流水</span>${x.act && x.act.total > x.act.rows.length ? `<button type="button" class="btn gh xs" data-act-more>加载更多</button>` : ""}</div>
+      <div class="scroll" style="max-height:220px"><table class="insp-tbl"><thead><tr><th>时间</th><th>动作</th><th class="r">数量</th><th>Tx</th></tr></thead><tbody>${(x.act && x.act.rows || []).map(r => `<tr><td class="mono" style="color:var(--muted)">${bj(r.ts, false)}</td><td>${esc(MN[r.method] || r.method)}</td><td class="r">${fmt(N(r.amount), 4)}</td><td>${exLink("tx/" + r.tx, "↗")}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无流水</td></tr>`}</tbody></table></div>
+    </div>`;
+
+  // 紧凑模式（在星云中枢三级情报板内快速预览）
+  if (compact) {
+    return `${inspAssets()}${inspPower()}<div class="insp-foot"><span class="tag il mono">${short(x.a)}</span><a class="btn sm" href="#/address/${x.a}">打开独立地址星云图 →</a></div>`;
   }
 
-  // 独立查地址页：4 列向右级联地址星云图（地址核心 -> 6 大维度 -> 二级卡片 -> 右侧流光连线展开三级详情，含内嵌团队新增业绩）
+  // 独立「查地址」页面：严格 3 阶段逐级展开地址星图
   const nodes = [
     {
       key: "assets", icon: "◈", name: "资产余额", en: "ASSETS", count: fin(aiUsd) ? "$" + cp(aiUsd) : fmt(b.ai, 1), sub: "AiLGNS · LGNS · DAI",
       branches: [
-        { title: "链上持仓总览", badge: fin(aiUsd) ? "$" + cp(aiUsd) : "实时", badgeCls: "gd", main: `${fmt(b.ai, 4)} AiLGNS`, sub: `DAI ${fmt(b.dai, 2)} · LGNS ${fmt(b.lgns, 2)}`, spark: creditSpark, render: panelAssets },
-        { title: "长期质押 & 500 门槛", badge: (b.stake || 0) >= 20000 ? "质押达标" : "待查", badgeCls: (b.stake || 0) >= 20000 ? "ok" : "wn", main: `${fmt(b.stake, 0)} LGNS`, sub: "360/600天质押 + 债券", spark: creditSpark, render: () => panelAssets() + `<div class="mt">${panelElig()}</div>` },
+        { title: "链上持仓总览", badge: fin(aiUsd) ? "$" + cp(aiUsd) : "实时", badgeCls: "gd", main: `${fmt(b.ai, 4)} AiLGNS`, sub: `DAI ${fmt(b.dai, 2)}`, spark: creditSpark, render: inspAssets },
+        { title: "长期质押 & 500 门槛", badge: (b.stake || 0) >= 20000 ? "质押达标" : "未达标", badgeCls: (b.stake || 0) >= 20000 ? "ok" : "wn", main: `${fmt(b.stake, 0)} LGNS`, sub: "360/600天+债券", spark: creditSpark, render: inspAssets },
       ],
     },
     {
       key: "power", icon: "ϟ", name: "算力衰减", en: "POWER", count: fin(act) ? cp(act) : "0", sub: "生效 · 衰减 · 记录",
       branches: [
-        { title: "生效算力与衰减测算", badge: fin(estDai) ? `估日产 $${fmt(estDai, 1)}` : "算力", badgeCls: "gd", main: `生效 ${fmt(act, 2)}`, sub: `衰减 ${fmt(decayPower, 1)} · 投入 ${cp(ps && N(ps.totalDai))} DAI`, spark: creditSpark, render: panelPower },
+        { title: "生效算力与衰减测算", badge: fin(estDai) ? `日估 $${fmt(estDai, 1)}` : "算力", badgeCls: "gd", main: `生效 ${fmt(act, 2)}`, sub: `衰减 ${fmt(decayPower, 1)}`, spark: creditSpark, render: inspPower },
       ],
     },
     {
-      key: "emission", icon: "≋", name: "收益排放", en: "EMISSION", count: fin(creditedTotal) ? cp(creditedTotal, 1) : "0", sub: "每日记账 · 激活 · NFT",
+      key: "emission", icon: "≋", name: "收益排放", en: "EMISSION", count: fin(creditedTotal) ? cp(creditedTotal, 1) : "0", sub: "曲线 · 记账 · 涡轮",
       branches: [
-        { title: "每日排放曲线与明细", badge: `${credits.length} 天记录`, badgeCls: "ok", main: `累计 ${fmt(creditedTotal, 2)} AiLGNS`, sub: `未认领 ${fmt(pendingTotal, 2)} · 7日均 ${fmt(avg7, 2)}`, spark: creditSpark, render: panelEmission },
-        { title: "涡轮激活 & 生产 NFT", badge: `${acts.length} 笔激活`, badgeCls: "bl", main: `已激活 ${fmt(activatedTotal, 2)} AiLGNS`, sub: `花费 ${fmt(activatedDai, 0)} DAI`, spark: creditSpark, render: panelActs },
+        { title: "每日排放曲线与明细", badge: `${credits.length} 天`, badgeCls: "ok", main: `累计 ${fmt(creditedTotal, 2)} Ai`, sub: `未领 ${fmt(pendingTotal, 2)}`, spark: creditSpark, render: inspEmission },
+        { title: "涡轮激活 & 生产 NFT", badge: `${acts.length} 笔`, badgeCls: "bl", main: `已激活 ${fmt(activatedTotal, 2)}`, sub: `花费 $${fmt(activatedDai, 0)}`, spark: creditSpark, render: inspActs },
       ],
     },
     {
-      key: "level", icon: "★", name: "等级三区", en: "LEVEL", count: l && l.level ? `P${l.level}` : "P0", sub: l ? `锁仓 $${cp(N(l.veUsd))}` : "三区与直推",
+      key: "level", icon: "★", name: "等级三区", en: "LEVEL", count: l && l.level ? `P${l.level}` : "P0", sub: l ? `锁仓 $${cp(N(l.veUsd))}` : "三区达标进度",
       branches: [
-        { title: "等级进度与三区业绩", badge: l && l.level ? `P${l.level}` : "未达级", badgeCls: l && l.level ? "gd" : "wn", main: `锁仓 $${fmt(l && N(l.veUsd), 0)}`, sub: `团队 ${fmt(c && c.team, 0)} · 直推 ${fmt(c && c.direct, 0)}`, spark: creditSpark, render: panelLevel },
-        { title: "直推成员算力明细", badge: `${c && c.directs ? c.directs.length : 0} 人`, badgeCls: "bl", main: `团队算力 ${cp(c && N(c.teamActivePower))}`, sub: "按直推有效算力排序", spark: creditSpark, render: panelDirects },
+        { title: "等级进度与三区达标", badge: l && l.level ? `P${l.level}` : "未达级", badgeCls: l && l.level ? "gd" : "wn", main: `锁仓 $${fmt(l && N(l.veUsd), 0)}`, sub: `团队 ${fmt(c && c.team, 0)} 人`, spark: creditSpark, render: inspLevel },
       ],
     },
     {
       key: "team", icon: "⤴", name: "团队业绩", en: "GROWTH", count: c ? cp(c.team, 0) : "—", sub: "集成团队新增业绩",
       branches: [
-        { title: "伞下新增业绩实时穿透", badge: teamT ? `$${cp(teamT.dai)} 入金` : (Q.team.loading ? "查询中…" : "已集成"), badgeCls: "gd", main: teamT ? `新加入 ${fmt(teamT.joins, 0)} · 涡轮 ${cp(teamT.turbDai)}` : `伞下共 ${fmt(c && c.team, 0)} 人`, sub: "今日 / 昨天 / 近7天 · 直推线 · 4分区", spark: creditSpark, render: panelTeam },
+        { title: "伞下新增业绩与直推线", badge: teamT ? `$${cp(teamT.dai)}` : "已集成", badgeCls: "gd", main: teamT ? `+${fmt(teamT.joins, 0)} 新人 · 涡轮 $${cp(teamT.turbDai)}` : `伞下 ${fmt(c && c.team, 0)} 人`, sub: "今日 / 昨天 / 近7天", spark: creditSpark, render: () => addrTeamInspector(x) },
       ],
     },
     {
-      key: "activity", icon: "◷", name: "资格活动", en: "ACTIVITY", count: x.act ? fmt(x.act.total, 0) : "0", sub: "500 资格 · 链上流水",
+      key: "activity", icon: "◷", name: "资格活动", en: "ACTIVITY", count: x.act ? fmt(x.act.total, 0) : "0", sub: "500 资格 · 流水",
       branches: [
-        { title: "500 LGNS 每日销毁资格", badge: "链上直查", badgeCls: "ok", main: "资格四项核验", sub: "质押 / 额度 / 今日状态", spark: creditSpark, render: panelElig },
-        { title: "链上全部交互流水", badge: x.act ? `${fmt(x.act.total, 0)} 条` : "0 条", badgeCls: "bl", main: "参与 / 领取 / 激活 / 锁仓", sub: "支持分页加载完整记录", spark: creditSpark, render: panelActivity },
+        { title: "500 资格 & 链上流水", badge: x.act ? `${fmt(x.act.total, 0)} 条` : "实时", badgeCls: "bl", main: "资格核验 + 交互明细", sub: "点击展开详情", spark: creditSpark, render: inspActivity },
       ],
     },
   ];
 
-  const actNode = nodes.find(n => n.key === Q.addrTab) || nodes[0];
-  const bIdx = Math.min(Q.addrBranch || 0, Math.max(0, actNode.branches.length - 1));
-  const actBranch = actNode.branches[bIdx] || actNode.branches[0];
+  const actNode = Q.addrTab ? nodes.find(n => n.key === Q.addrTab) : null;
+  const hasL2 = !!actNode;
+  const hasL3 = hasL2 && Q.addrBranch != null && actNode.branches[Q.addrBranch];
+  const actBranch = hasL3 ? actNode.branches[Q.addrBranch] : null;
+  const stageCls = hasL3 ? "stage-3" : hasL2 ? "stage-2" : "stage-1";
   const isVert = Q.addrLayout === "vertical";
 
   return `
-<div class="hub-bar mt">
-  <h1>地址星云图 <span class="pill gd">${esc(watchLabel(x.a, 0))}</span> ${l && l.level ? `<span class="pill ok">P${l.level}</span>` : ""} ${b.contract ? `<span class="pill">合约</span>` : ""}</h1>
-  <span class="sub mono">${esc(x.a)}</span>
-  <div class="row ml">
-    <button type="button" class="btn gh xs" data-copy="${x.a}">复制地址</button>
-    <a class="btn gh xs" href="${EXP}/address/${x.a}" target="_blank" rel="noopener">区块浏览器 ↗</a>
-    <div class="seg" id="addrLayoutSeg">
-      <button data-alay="horizontal" class="${!isVert ? "on" : ""}">横向连线</button>
-      <button data-alay="vertical" class="${isVert ? "on" : ""}">纵向拓扑</button>
-    </div>
-  </div>
-</div>
-
 <div class="nebula-stage ${isVert ? "vertical" : ""}" id="nebulaStage">
   <div class="nebula-canvas" id="nebulaCanvas">
     <svg class="nebula-svg" id="nebulaSvg" aria-hidden="true">
@@ -944,26 +1101,25 @@ function addrView(x, compact = false) {
       <g id="nebulaEdges"></g>
     </svg>
 
-    <div class="nebula-grid ${Q.hubWide ? "wide-detail" : ""}">
+    <div class="nebula-grid ${stageCls} ${Q.hubWide ? "wide-detail" : ""}">
       <div class="core-col">
         <div class="core-wrap" id="nebulaCore">
           <canvas class="core-canvas" id="coreCanvas" width="324" height="324"></canvas>
           <div class="core-info">
-            <div class="c-lbl">${l && l.level ? `LEVEL P${l.level}` : "ADDRESS"}</div>
+            <div class="c-lbl">${l && l.level ? `LEVEL P${l.level}` : "WALLET"}</div>
             <div class="c-px">${fin(aiUsd) ? "$" + cp(aiUsd) : fmt(b.ai, 2)}</div>
             <div class="c-sub up">${fin(estDai) ? `日估 $${fmt(estDai, 1)}` : short(x.a)}</div>
           </div>
         </div>
         <div class="core-meta">
-          <span>算力 <b>${cp(act)}</b></span>
-          <span>锁仓 <b>${l ? "$" + cp(N(l.veUsd)) : "—"}</b></span>
-          <span>团队 <b>${c ? fmt(c.team, 0) : "—"}</b></span>
+          <span><b>${esc(watchLabel(x.a, 0))}</b> · ${short(x.a)}</span>
+          <span>算力 <b>${cp(act)}</b> · 团队 <b>${c ? fmt(c.team, 0) : "—"}</b></span>
         </div>
       </div>
 
       <div class="hub-nodes" id="hubNodes">
         ${nodes.map(n => `
-          <button type="button" class="hnode ${n.key === actNode.key ? "on" : ""}" data-anode="${n.key}">
+          <button type="button" class="hnode ${actNode && n.key === actNode.key ? "on" : ""}" data-anode="${n.key}">
             <span class="hnode-orb">${n.icon}</span>
             <span class="hnode-body">
               <span class="hnode-top"><span class="hnode-cnt">${esc(n.count)}</span><span class="hnode-en">${n.en}</span></span>
@@ -972,14 +1128,16 @@ function addrView(x, compact = false) {
           </button>`).join("")}
       </div>
 
+      ${hasL2 ? `
       <div class="branch-panel" id="branchPanel">
         <div class="branch-hd">
           <b>${actNode.icon} ${actNode.name}</b>
           <span class="pill gd">${actNode.en}</span>
+          <span class="tag il ml">点击卡片展开详情</span>
         </div>
         <div class="branch-rows">
           ${actNode.branches.map((br, idx) => `
-            <button type="button" class="b-card ${idx === bIdx ? "on" : ""}" data-ab="${idx}" data-bcard="${idx}">
+            <button type="button" class="b-card ${hasL3 && idx === Q.addrBranch ? "on" : ""}" data-ab="${idx}" data-bcard="${idx}">
               <div class="b-card-top">
                 <b>${esc(br.title)}</b>
                 <span class="pill ${br.badgeCls || "gd"}">${esc(br.badge)}</span>
@@ -988,21 +1146,29 @@ function addrView(x, compact = false) {
                 <strong>${esc(br.main)}</strong>
                 <span>${esc(br.sub)}</span>
               </div>
-              <div class="b-card-spark">${sparkSvg(br.spark, idx === bIdx ? "#e8b85c" : "#34d399")}</div>
+              <div class="b-card-spark">${sparkSvg(br.spark, hasL3 && idx === Q.addrBranch ? "#e8b85c" : "#34d399")}</div>
             </button>`).join("")}
         </div>
-      </div>
+      </div>` : `
+      <div class="stage-hint">
+        <b>逐级透视该钱包</b>
+        <span>点击左侧任意维度（如 <b>团队业绩</b>、<b>算力衰减</b>、<b>收益排放</b>），向右连线展开二级卡片与全息情报板。</span>
+      </div>`}
 
+      ${hasL3 ? `
       <div class="detail-panel" id="detailPanel">
         <div class="detail-hd">
           <b>${actNode.icon} ${esc(actBranch.title)}</b>
           <span class="pill gd">${actNode.name}</span>
-          <button type="button" class="btn gh xs ml" id="toggleWideBtn">${Q.hubWide ? "恢复标准 ⤡" : "加宽画板 ⤢"}</button>
+          <div class="row ml" style="gap:6px">
+            <button type="button" class="btn gh xs" id="toggleWideBtn">${Q.hubWide ? "标准 ⤡" : "加宽 ⤢"}</button>
+            <button type="button" class="btn gh xs" id="closeL3Btn" title="收起三级情报板">✕</button>
+          </div>
         </div>
         <div class="detail-body">
           ${actBranch.render()}
         </div>
-      </div>
+      </div>` : ""}
     </div>
   </div>
 </div>`;
@@ -1784,37 +1950,373 @@ function buildHubNodes() {
   ];
 }
 
+function renderHubInspector(node, branch, bIdx) {
+  const ch = D.ch || {}, ov = D.ov && D.ov.latest, em = D.em, pw = D.pw, tb = D.tb, ve = D.ve, ga = D.ga, cm = D.cm, lv = D.lv, lvl = D.lvl, pr = D.pr, chg = D.chg;
+  const pools = (D.pools && D.pools.pools) || [], series = (D.ov && D.ov.series) || [];
+  const pNow = priceNow(), c24 = chg24();
+  const sub = Q.hubSub;
+
+  if (sub === "market") {
+    const selPool = pools[bIdx] || pools[0] || {};
+    const kl = Q.klineData[Q.kline];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">LIQUIDITY & PRICE TELEMETRY <span class="pill ${selPool.kind === 0 ? "gd" : "ok"}">${selPool.kind === 0 ? "主池" : "卫星池"}</span></div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(bIdx === 0 ? pNow : N(selPool.price), 4)}</span><span class="insp-unit">DAI</span><span class="pill ${pcls(c24) === "dn" ? "no" : "ok"}">${pct(c24)}</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>该池 TVL</span><b>$${cp(N(selPool.tvlUsd))}</b></div>
+          <div class="insp-m"><span>24h 成交</span><b>$${cp(N(selPool.volume24hUsd))}</b></div>
+          <div class="insp-m"><span>24h 手续费</span><b class="up">$${fmt(N(selPool.fees24hUsd), 2)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">AiLGNS / DAI 主池 K 线</span><div class="seg" id="klSeg">${[["15m", "15分"], ["1h", "1时"], ["4h", "4时"], ["1d", "日线"]].map(([k, n]) => `<button data-kl="${k}" class="${Q.kline === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
+        ${kl && kl.candles && kl.candles.length >= 2 ? candleChart(kl.candles) : `<div class="empty">正在读取 K 线数据…</div>`}
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">五大交易池深度对照</span></div>
+        <div class="scroll"><table class="insp-tbl"><thead><tr><th>交易对</th><th class="r">TVL</th><th class="r">24h 成交</th><th class="r">价格</th></tr></thead><tbody>${pools.map((p, i) => `<tr class="${i === bIdx ? "selected" : ""}"><td><b>${esc(POOLNAME[p.key] || p.key)}</b></td><td class="r">$${cp(N(p.tvlUsd))}</td><td class="r">$${cp(N(p.volume24hUsd))}</td><td class="r">${fmt(N(p.price), 4)}</td></tr>`).join("")}</tbody></table></div>
+      </div>`;
+  }
+
+  if (sub === "holders") {
+    const hs = Q.holders || [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">RESERVE & TOKEN HOLDERS</div>
+        <div class="insp-big-row"><span class="insp-big">$${cp(ch.reserveDai)}</span><span class="insp-unit">协议储备 DAI</span><span class="pill bl">${fmt(D.hc && N(D.hc.token_holders_count), 0)} 持币地址</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>当前流通量</span><b>${cp(ch.circulating)}</b></div>
+          <div class="insp-m"><span>累计销毁</span><b>${cp(ch.burned)}</b></div>
+          <div class="insp-m"><span>累计转账</span><b>${cp(D.hc && N(D.hc.transfers_count))}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">国库与合约余额</span></div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-k">主池 DAI 储备</span><span class="kv-v">$${fmt(ch.poolDai, 0)}</span></div>
+          <div class="kv-row"><span class="kv-k">保险国库 AiLGNS</span><span class="kv-v">${fmt(ch.insur, 2)} AiLGNS</span></div>
+          <div class="kv-row"><span class="kv-k">手续费归集 DAI</span><span class="kv-v">$${fmt(ch.feeDai, 2)}</span></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">持币大户排行（TOP ${Math.min(12, hs.length)}）</span>${hs.length ? `<a class="btn gh xs" href="#/holders">查看全部 ↗</a>` : ""}</div>
+        ${hs.length ? `<div class="scroll" style="max-height:220px"><table class="insp-tbl"><thead><tr><th>#</th><th>地址</th><th class="r">余额 AiLGNS</th><th class="r">占比</th></tr></thead><tbody>${hs.slice(0, 12).map((h, i) => { const v = Number(h.value || 0) / 1e18; return `<tr><td class="mono" style="color:var(--muted)">${i + 1}</td><td>${addrLink(h.address && h.address.hash)}</td><td class="r"><b>${fmt(v, 2)}</b></td><td class="r">${ch.totalSupply ? (v / ch.totalSupply * 100).toFixed(2) + "%" : "—"}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="empty">${Q.holdersBusy ? "正在拉取 Blockscout 持币榜…" : "暂无持币榜数据"}</div>`}
+      </div>`;
+  }
+
+  if (sub === "emission") {
+    const relC = em ? N(em.community.releasedCum) : 0, relD = em ? N(em.dao.releasedCum) : 0;
+    const totC = 163800000, totD = 21000000;
+    const pctC = Math.min(100, relC / totC * 100), pctD = Math.min(100, relD / totD * 100);
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">DUAL-ENGINE EMISSION · 第 ${em ? em.clock.currentEpoch : "—"} / 520 纪元</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(em && N(em.community.budgetToday), 0)}</span><span class="insp-unit">AiLGNS 今日预算</span><span class="pill ${em && em.factor.factorBps < 10000 ? "wn" : "ok"}">风险系数 ${em ? (em.factor.factorBps / 100).toFixed(0) + "%" : "—"}</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>已结算协议日</span><b>${em ? dayL(em.community.lastSettledDay) : "—"}</b></div>
+          <div class="insp-m"><span>社区已释放</span><b>${cp(relC)}</b></div>
+          <div class="insp-m"><span>DAO 已释放</span><b>${cp(relD)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">双引擎释放进度</span></div>
+        <div class="insp-gauge">
+          <div class="row" style="font-size:12px"><span>社区排放（1.638 亿）</span><b class="ml mono">${pctC.toFixed(2)}%</b></div>
+          <div class="insp-gauge-bar"><i style="width:${Math.max(1, pctC)}%"></i></div>
+          <div class="row mt" style="font-size:12px"><span>DAO 排放（2,100 万）</span><b class="ml mono">${pctD.toFixed(2)}%</b></div>
+          <div class="insp-gauge-bar ok"><i style="width:${Math.max(1, pctD)}%"></i></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">最近每日社区实际排放（AiLGNS）</span></div>
+        ${barChart((em && em.recentDays || []).slice(-18).map(d => ({ v: N(d.communityActual), l: dayL(d.day) })), { h: 165, fv: v => fmt(v, 2) + " AiLGNS" })}
+      </div>`;
+  }
+
+  if (sub === "turbine") {
+    const td = tb && tb.today, ts = (tb && tb.series) || [], rec = (tb && tb.recent) || [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">TURBINE ACTIVATION ENGINE</div>
+        <div class="insp-big-row"><span class="insp-big">$${cp(td && N(td.daiSpent))}</span><span class="insp-unit">今日涡轮花费 DAI</span><span class="pill ok">${fmt(td && td.activations, 0)} 次激活</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>累计花费 DAI</span><b>$${cp(tb && tb.totals && N(tb.totals.daiSpent))}</b></div>
+          <div class="insp-m"><span>累计激活 AiLGNS</span><b>${cp(tb && tb.totals && N(tb.totals.ailgnsActivated))}</b></div>
+          <div class="insp-m"><span>当前主池价</span><b>${fmt(pNow, 4)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">每日涡轮花费趋势（DAI）</span></div>
+        ${barChart(ts.slice(-20).map(d => ({ v: N(d.daiSpent), l: dayL(d.day) })), { h: 155, fv: v => cp(v) + " DAI" })}
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">最新涡轮激活流</span></div>
+        <div class="scroll" style="max-height:190px"><table class="insp-tbl"><thead><tr><th>地址</th><th class="r">激活 Ai</th><th class="r">花费 DAI</th><th class="r">时间</th></tr></thead><tbody>${rec.slice(0, 10).map(r => `<tr><td>${addrLink(r.user || r.address)}</td><td class="r"><b>${fmt(N(r.amount), 3)}</b></td><td class="r">$${fmt(N(r.daiSpent), 2)}</td><td class="r mono" style="color:var(--muted)">${bj(r.ts, false)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">暂无记录</td></tr>`}</tbody></table></div>
+      </div>`;
+  }
+
+  if (sub === "burn") {
+    const circPct = fin(ch.circulating) && fin(ch.maxSupply) ? ch.circulating / ch.maxSupply * 100 : 0;
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">DEFLATION & BURN LEDGER</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(ch.burned, 2)}</span><span class="insp-unit">AiLGNS 累计销毁</span><span class="pill gd">总量 2.1 亿</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>回购销毁</span><b>${fmt(ov && N(ov.buyback_burned_cum), 2)}</b></div>
+          <div class="insp-m"><span>永久治理销毁</span><b>${fmt(ve && ve.totals && N(ve.totals.permanent), 2)}</b></div>
+          <div class="insp-m"><span>今日销毁余量</span><b>${cp(ch.burnRemain)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">供应结构核验</span></div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-k">最大固定供给 (MAX_SUPPLY)</span><span class="kv-v">${fmt(ch.maxSupply ?? 210000000, 0)} AiLGNS</span></div>
+          <div class="kv-row"><span class="kv-k">当前链上总供应 (totalSupply)</span><span class="kv-v">${fmt(ch.totalSupply, 2)} AiLGNS</span></div>
+          <div class="kv-row"><span class="kv-k">真实流通量</span><span class="kv-v up">${fmt(ch.circulating, 0)} (${circPct.toFixed(2)}%)</span></div>
+          <div class="kv-row"><span class="kv-k">累计回购并销毁</span><span class="kv-v">${fmt(ov && N(ov.buyback_burned_cum), 2)} AiLGNS</span></div>
+        </div>
+      </div>`;
+  }
+
+  if (sub === "elig") {
+    const u = fin(ch.gateMax) && ch.gateMax ? Math.min(100, ch.gateBurned / ch.gateMax * 100) : 0;
+    const b = Q.burners[Q.burnDay];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">500 LGNS DAILY GATE · 每日 11:59 北京开放</div>
+        <div class="insp-big-row"><span class="insp-big">${u.toFixed(1)}%</span><span class="insp-unit">今日额度进度</span><span class="pill ${u >= 99.9 ? "no" : "ok"}">${u >= 99.9 ? "已抢满" : `剩 ${fmt(ch.gateMax - ch.gateBurned, 0)}`}</span></div>
+        <div class="insp-gauge-bar ${u >= 99.9 ? "dn" : "ok"}" style="margin-bottom:10px"><i style="width:${u.toFixed(1)}%"></i></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>今日已烧</span><b>${fmt(ch.gateBurned, 0)} LGNS</b></div>
+          <div class="insp-m"><span>单人上限</span><b>${fmt(ch.gatePer, 0)} LGNS</b></div>
+          <div class="insp-m"><span>最低质押要求</span><b>${fmt(ch.gateMinStake, 0)} LGNS</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">查地址 500 LGNS 资格</span></div>
+        <form class="form" id="eligForm"><input id="eligIn" placeholder="输入 0x 地址核验四项条件" value="${esc(Q.eligAddr)}" spellcheck="false"><button class="btn sm">核验</button></form>
+        ${Q.elig ? `<div class="mt">${eligView(Q.elig)}</div>` : ""}
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">今日已抢到名单</span><span class="tag il">${b && b.rows ? `${b.rows.length} 笔` : "链上扫描中…"}</span></div>
+        ${b && b.rows && b.rows.length ? `<div class="scroll" style="max-height:170px"><table class="insp-tbl"><thead><tr><th>#</th><th>地址</th><th class="r">时间</th></tr></thead><tbody>${b.rows.slice(0, 15).map((r, i) => `<tr><td class="mono" style="color:var(--muted)">${i + 1}</td><td>${addrLink(r.user)}</td><td class="r mono" style="color:var(--muted)">${r.ts ? bj(r.ts) : "#" + r.block}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${b && b.loading ? (b.progress || "正在扫描今日链上 Burn 事件…") : "暂无记录"}</div>`}
+      </div>`;
+  }
+
+  if (sub === "power") {
+    const s = (pw && pw.series) || [], rk = Q.rankData[Q.rank];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">NETWORK HASHRATE & RANKING</div>
+        <div class="insp-big-row"><span class="insp-big">${cp(pw && N(pw.totalActivePower))}</span><span class="insp-unit">Power 全网生效</span><span class="pill gd">${fmt(pw && pw.participants, 0)} 参与者</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>今日新增算力</span><b class="up">${cp(pw && pw.today && N(pw.today.newPower))}</b></div>
+          <div class="insp-m"><span>今日新人</span><b>${fmt(pw && pw.today && pw.today.newParticipants, 0)} 人</b></div>
+          <div class="insp-m"><span>生效占比</span><b>${pw && N(pw.totalPower) ? (N(pw.totalActivePower) / N(pw.totalPower) * 100).toFixed(1) + "%" : "—"}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">每日新增算力趋势</span></div>
+        ${barChart(s.slice(-20).map(d => ({ v: N(d.newPower), l: dayL(d.day) })), { h: 150, fv: v => cp(v) + " Power" })}
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">社区算力榜</span><div class="seg" id="rkSeg">${[["day", "日榜"], ["week", "周榜"], ["all", "总榜"]].map(([k, n]) => `<button data-rk="${k}" class="${Q.rank === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
+        ${rk && rk.rows && rk.rows.length ? `<div class="scroll" style="max-height:190px"><table class="insp-tbl"><thead><tr><th>#</th><th>地址</th><th class="r">新增/总算力</th></tr></thead><tbody>${rk.rows.slice(0, 12).map((r, i) => `<tr><td class="mono" style="color:var(--muted)">${i + 1}</td><td>${addrLink(r.address || r.user)}</td><td class="r"><b>${cp(N(r.power || r.newPower || r.totalPower))}</b></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">正在读取排行榜…</div>`}
+      </div>`;
+  }
+
+  if (sub === "gauge") {
+    const veT = ve && ve.totals, gauges = (ga && ga.gauges) || [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">VE-AILGNS & GAUGE GOVERNANCE</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(veT && N(veT.lockedPrincipal), 2)}</span><span class="insp-unit">AiLGNS 治理锁仓</span><span class="pill ${ga && ga.epoch && ga.epoch.voteOpen ? "ok" : "bl"}">${ga && ga.epoch ? `E${ga.epoch.current} ${ga.epoch.voteOpen ? "投票开放" : "已关闭"}` : "治理"}</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>总票数</span><b>${fmt(ga && N(ga.totalVotes), 1)}</b></div>
+          <div class="insp-m"><span>锁仓持有人</span><b>${fmt(veT && veT.holders, 0)} 人</b></div>
+          <div class="insp-m"><span>治理身份 (≥$500)</span><b class="up">${fmt(veT && veT.identities, 0)} 个</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">Gauge 投票权重分布</span></div>
+        <div class="kv-list">${gauges.slice(0, 8).map(g => `<div class="kv-row"><span class="kv-k"><b>${esc(POOLNAME[g.name] || g.name || short(g.gauge))}</b></span><span class="kv-v">${fmt(N(g.votes), 1)} 票 · ${fin(N(g.weightBps)) ? (N(g.weightBps) / 100).toFixed(1) + "%" : "—"}</span></div>`).join("") || `<div class="empty">暂无 Gauge 投票数据</div>`}</div>
+      </div>`;
+  }
+
+  if (sub === "community") {
+    const dy = (cm && cm.daily) || [], td = dy.find(d => d.day === (cm && cm.curDay)) || {};
+    const teams = (cm && cm.topTeams) || [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">COMMUNITY REFERRAL TREE · ${cm ? `${cm.maxDepth} 层` : "快照"}</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(cm && cm.total, 0)}</span><span class="insp-unit">社区总成员</span><span class="pill ok">今日 +${fmt(td.joins || 0, 0)}</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>今日入金 DAI</span><b>$${cp(td.dai || 0)}</b></div>
+          <div class="insp-m"><span>今日涡轮 DAI</span><b>$${cp(td.turbDai || 0)}</b></div>
+          <div class="insp-m"><span>链上新加入</span><b>${fmt(cm && cm.joinedNew, 0)}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">${bIdx === 1 ? "每日入金趋势（DAI）" : "每日新加入趋势（人）"}</span></div>
+        ${barChart(dy.slice(-20).map(d => ({ v: bIdx === 1 ? d.dai : d.joins, l: dayL(d.day), alt: bIdx === 1 })), { h: 150, fv: v => bIdx === 1 ? cp(v) + " DAI" : fmt(v, 0) + " 人" })}
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">核心团队榜（TOP 10）</span></div>
+        <div class="scroll" style="max-height:190px"><table class="insp-tbl"><thead><tr><th>#</th><th>团队长</th><th>等级</th><th class="r">团队人数</th><th class="r">7天入金</th></tr></thead><tbody>${teams.slice(0, 10).map((r, i) => `<tr><td class="mono" style="color:var(--muted)">${i + 1}</td><td>${addrLink(r.a)}</td><td>${lvPill(r.level)}</td><td class="r"><b>${fmt(r.team, 0)}</b></td><td class="r">$${cp(r.dai7)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">待加载社区快照</td></tr>`}</tbody></table></div>
+      </div>`;
+  }
+
+  if (sub === "growth") {
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">TEAM GROWTH PENETRATION</div>
+        <div class="insp-big-row"><span class="insp-big">伞下穿透</span><span class="insp-unit">逐层 · 逐直推线</span></div>
+        <form class="form" id="teamForm"><input id="teamIn" placeholder="输入 0x 团队长地址，穿透今日 / 昨天 / 近7天新增" value="${esc(Q.team.addr)}" spellcheck="false"><button class="btn sm">查询</button></form>
+      </div>
+      <div class="insp-sec">
+        ${Q.team.addr ? teamGrowthBody(Q.team.addr, true) : `<div class="insp-note"><i></i><span>输入任意团队长地址，即可穿透查看伞下新加入、入金 DAI、涡轮与锁仓，或在顶部「查地址」里结合地址星图一站式查看。</span></div>`}
+      </div>`;
+  }
+
+  if (sub === "levels") {
+    const dist = (lv && lv.distribution || []).filter(d => d.level > 0 && d.members > 0).slice().reverse();
+    const targetLv = dist[bIdx] ? dist[bIdx].level : null;
+    const members = lvl && targetLv ? lvl.rows.filter(r => r.level === targetLv) : (lvl ? lvl.rows : []);
+    const th = ((lv && lv.thresholds) || (lvl && lvl.thresholds) || []).find(t => t.level === targetLv) || {};
+    const sumVe = members.reduce((s, r) => s + (N(r.veUsd) || 0), 0);
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">COMMUNITY LEVEL MATRIX</div>
+        <div class="insp-big-row"><span class="insp-big">${targetLv ? "P" + targetLv : "P1+"}</span><span class="insp-unit">级别节点</span><span class="pill gd">${fmt(dist[bIdx] ? dist[bIdx].members : members.length, 0)} 人</span></div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>锁仓门槛</span><b>$${fmt(N(th.veUsd), 0)}</b></div>
+          <div class="insp-m"><span>单区门槛</span><b>${th.zoneUsd != null ? "$" + fmt(N(th.zoneUsd), 0) : "—"}</b></div>
+          <div class="insp-m"><span>${members.length ? "达级总锁仓" : "最低锁仓规模"}</span><b class="up">${members.length ? "$" + cp(sumVe) : (fin(N(th.veUsd)) && dist[bIdx] ? "≥$" + cp(dist[bIdx].members * N(th.veUsd)) : "—")}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">${targetLv ? `P${targetLv} 成员名单（${members.length} 人）` : "达级成员"}</span><a class="btn gh xs" href="#/levels">每日奖励榜 ↗</a></div>
+        <div class="scroll" style="max-height:290px"><table class="insp-tbl"><thead><tr><th>地址</th><th class="r">锁仓 $</th><th class="r">大区 $</th><th class="r">团队</th></tr></thead><tbody>${members.slice(0, 20).map(r => `<tr><td>${addrLink(r.a)}</td><td class="r"><b>$${fmt(N(r.veUsd), 0)}</b></td><td class="r">$${cp(r.zones && r.zones[0])}</td><td class="r">${fmt(r.team, 0)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">该等级暂无快照名单（新晋地址将在下一轮扫链入库）</td></tr>`}</tbody></table></div>
+      </div>`;
+  }
+
+  if (sub === "watch") {
+    const wl = watchGet();
+    if (!wl.length) {
+      return `
+        <div class="insp-hero">
+          <div class="insp-eyebrow">PERSONAL MULTI-WALLET WORKBENCH</div>
+          <div class="insp-big-row"><span class="insp-big">0</span><span class="insp-unit">个监控钱包</span></div>
+          <form class="form" id="wbQuickForm"><input id="wbQuickAddr" placeholder="粘贴 0x 地址" spellcheck="false" required><input id="wbQuickName" placeholder="备注名" style="max-width:120px"><button class="btn sm">添加</button></form>
+        </div>
+        <div class="insp-sec"><div class="insp-note"><i></i><span>支持添加最多 30 个钱包，自动聚合持币估值、有效算力、每日排放曲线与 30 日热力格。</span></div></div>`;
+    }
+    const selA = wl[bIdx] || wl[0];
+    Q.wbSel = selA;
+    setTimeout(() => loadWatchBench(false), 0);
+    const x = Q.wbData[selA.toLowerCase()] || {};
+    const ai = x.bal ? x.bal.ai : null, daiVal = fin(ai) && fin(pNow) ? ai * pNow : null;
+    const credits = (x.e && x.e.accrued && x.e.accrued.credits) || [];
+    const pts = credits.slice(0, 18).reverse().map(c => ({ v: N(c.amount), l: bj(c.ts, false).slice(0, 5) }));
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">WATCHED WALLET · ${esc(watchGroup(selA))}</div>
+        <div class="insp-big-row"><span class="insp-big">${fin(daiVal) ? "$" + cp(daiVal) : "…"}</span><span class="insp-unit">${esc(watchLabel(selA, bIdx))}</span>${x.l && x.l.level ? `<span class="pill gd">P${x.l.level}</span>` : ""}</div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>AiLGNS 余额</span><b>${fmt(ai, 2)}</b></div>
+          <div class="insp-m"><span>有效算力</span><b>${x.p && x.p.summary ? cp(N(x.p.summary.activePower)) : "…"}</b></div>
+          <div class="insp-m"><span>锁仓 / 团队</span><b>${x.l ? "$" + cp(N(x.l.veUsd)) : "…"} / ${x.c ? fmt(x.c.team, 0) : "…"}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">近 30 日排放热力与走势</span><div class="row" style="gap:6px"><button type="button" class="btn gh xs" id="wbAddBtn">+ 添加</button><a class="btn gh xs" href="#/address/${selA}">地址星图 ↗</a></div></div>
+        ${pts.length >= 2 ? lineChart(pts, { h: 135, fv: v => fmt(v, 4) + " AiLGNS" }) : ""}
+        ${watchHeatmapHtml(credits)}
+      </div>`;
+  }
+
+  if (sub === "overview") {
+    const alloc = [["社区排放", 78, "#e8b85c"], ["DAO 排放", 10, "#6ba4ff"], ["保险国库", 5, "#f0a04b"], ["流动性", 5, "#34d399"], ["初始团队", 2, "#a78bfa"]];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">PROTOCOL TELEMETRY OVERVIEW</div>
+        <div class="insp-big-row"><span class="insp-big">${fmt(pNow, 4)}</span><span class="insp-unit">DAI · AiLGNS</span><span class="pill ${pcls(c24) === "dn" ? "no" : "ok"}">${pct(c24)}</span></div>
+        <div class="insp-strip c4">
+          <div class="insp-m"><span>协议 TVL</span><b>$${cp(ov && N(ov.tvl_usd))}</b></div>
+          <div class="insp-m"><span>协议储备</span><b>$${cp(ch.reserveDai)}</b></div>
+          <div class="insp-m"><span>全网算力</span><b>${cp(pw && N(pw.totalActivePower))}</b></div>
+          <div class="insp-m"><span>风险系数</span><b>${em ? (em.factor.factorBps / 100).toFixed(0) + "%" : "—"}</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">五池总量分配（2.1 亿枚）</span></div>
+        <div class="stack">${alloc.map(a => `<i style="width:${a[1]}%;background:${a[2]}" title="${a[0]} ${a[1]}%"></i>`).join("")}</div>
+        <div class="row" style="gap:10px;font-size:11px;color:var(--muted)">${alloc.map(a => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:2px;background:${a[2]};display:inline-block"></i>${a[0]} ${a[1]}%</span>`).join("")}</div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">TVL 历史趋势（DAI）</span></div>
+        ${lineChart(series.slice(-30).map(s => ({ v: N(s.tvl_usd), l: md(s.ts) })), { h: 155, fv: v => cp(v) + " DAI" })}
+      </div>`;
+  }
+
+  if (sub === "changes") {
+    const k = Q.chgK || "d1", c = chg && chg[k];
+    const up = c ? c.levels.filter(z => z.to > z.from) : [], dn = c ? c.levels.filter(z => z.to < z.from) : [];
+    return `
+      <div class="insp-hero">
+        <div class="insp-eyebrow">SNAPSHOT DIFF TRACKER <div class="seg ml" id="chgSeg">${[["d1", "较昨"], ["d7", "较7天"], ["d30", "较30天"]].map(([kk, n]) => `<button data-chg="${kk}" class="${k === kk ? "on" : ""}">${n}</button>`).join("")}</div></div>
+        <div class="insp-big-row"><span class="insp-big">${c ? fmt(c.totalTo, 0) : "—"}</span><span class="insp-unit">社区成员</span>${c ? `<span class="pill ok">+${fmt(c.totalTo - c.totalFrom, 0)}</span>` : ""}</div>
+        <div class="insp-strip">
+          <div class="insp-m"><span>等级上升</span><b class="up">${up.length} 人</b></div>
+          <div class="insp-m"><span>等级下降</span><b class="dn">${dn.length} 人</b></div>
+          <div class="insp-m"><span>大户异动</span><b>${c ? c.holders.length : 0} 个</b></div>
+        </div>
+      </div>
+      <div class="insp-sec">
+        <div class="insp-sec-hd"><span class="insp-sec-t">最新等级变动</span></div>
+        ${c && c.levels.length ? `<div class="scroll" style="max-height:240px"><table class="insp-tbl"><thead><tr><th>地址</th><th>原等级</th><th>现等级</th><th class="r">变动</th></tr></thead><tbody>${c.levels.slice(0, 15).map(r => `<tr><td>${addrLink(r.a)}</td><td>${lvPill(r.from)}</td><td>${lvPill(r.to)}</td><td class="r ${r.to > r.from ? "up" : "dn"}">${r.to > r.from ? `↑ 升${r.to - r.from}` : `↓ 降${r.from - r.to}`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">暂无可对比快照</div>`}
+      </div>`;
+  }
+
+  // 其余工具（address / calc / about）直接无嵌套呈现
+  return `<div class="insp-sec" style="padding:14px 16px">${PAGES[sub](sub === "address" ? Q.addrQ : "")}</div>`;
+}
+
 function pageHub() {
   const nodes = buildHubNodes();
-  const active = nodes.find(n => n.key === Q.hubKey) || nodes[0];
-  const branches = (active.branches && active.branches.length) ? active.branches : [{ title: "数据加载中", badge: "同步中", badgeCls: "bl", main: "正在连接官方接口与 Anubis 链…", sub: "", href: active.href, spark: [], sparkColor: "#e8b85c" }];
-  const bIdx = Math.min(Q.hubBranch || 0, branches.length - 1);
-  const actBranch = branches[bIdx] || branches[0];
-  const subKey = (actBranch.href || active.href || "#/overview").replace(/^#\/?/, "").split("/")[0] || "overview";
-  Q.hubSub = PAGES[subKey] ? subKey : "overview";
+  const active = Q.hubKey ? nodes.find(n => n.key === Q.hubKey) : null;
+  const hasL2 = !!active;
+  const branches = hasL2 ? ((active.branches && active.branches.length) ? active.branches : [{ title: "数据加载中", badge: "同步中", badgeCls: "bl", main: "正在连接接口…", sub: "", href: active.href, spark: [], sparkColor: "#e8b85c" }]) : [];
+  const hasL3 = hasL2 && Q.hubBranch != null && branches[Q.hubBranch];
+  const actBranch = hasL3 ? branches[Q.hubBranch] : null;
+  if (hasL3) {
+    const subKey = (actBranch.href || active.href || "#/overview").replace(/^#\/?/, "").split("/")[0] || "overview";
+    Q.hubSub = PAGES[subKey] ? subKey : "overview";
+  } else {
+    Q.hubSub = "";
+  }
   const pNow = priceNow(), c24 = chg24(), ov = D.ov && D.ov.latest, ch = D.ch || {};
   const isVert = Q.hubLayout === "vertical";
+  const stageCls = hasL3 ? "stage-3" : hasL2 ? "stage-2" : "stage-1";
   if (Q.hubKey === "watch" && watchGet().length && !Q.watch && !Q.watchBusy) setTimeout(loadWatch, 0);
 
   let detailHtml = "";
-  try {
-    detailHtml = (!D.at && !["calc", "address", "watch"].includes(Q.hubSub))
-      ? `<div class="sk" style="height:26px;width:45%;border-radius:6px;margin-bottom:12px"></div><div class="grid g2">${'<div class="card sk" style="height:86px"></div>'.repeat(4)}</div>`
-      : PAGES[Q.hubSub](Q.hubSub === "address" ? Q.addrQ : "");
-  } catch (e) {
-    detailHtml = empty("模块渲染出错：" + esc(e.message));
+  if (hasL3) {
+    try { detailHtml = renderHubInspector(active, actBranch, Q.hubBranch); }
+    catch (e) { detailHtml = `<div class="insp-sec"><div class="empty">渲染出错：${esc(e.message)}</div></div>`; }
   }
 
   return `
 <div class="hub-bar">
   <h1>星云拓扑中枢 <span class="pill gd">NEBULA HUB</span></h1>
-  <span class="sub">点击左侧节点 → 展开二级卡片 → 点击任意卡片，右侧流光连线直接显示完整工作台（免跳转）</span>
+  <span class="sub">${hasL3 ? "三级全息情报板已展开 · 点 ✕ 或当前二级卡片可收起" : hasL2 ? "点击任意二级卡片，向右流光连线展开三级全息情报" : "点击任意一级节点开始逐级探索全链数据"}</span>
   <div class="row ml">
     <div class="seg" id="hubLayoutSeg">
       <button data-hlay="horizontal" class="${!isVert ? "on" : ""}">横向连线</button>
       <button data-hlay="vertical" class="${isVert ? "on" : ""}">纵向拓扑</button>
     </div>
-    <button type="button" class="btn gh sm" id="toggleWideBtn">${Q.hubWide ? "恢复标准 ⤡" : "加宽画板 ⤢"}</button>
+    ${hasL2 ? `<button type="button" class="btn gh sm" id="resetHubBtn">收起视图</button>` : ""}
   </div>
 </div>
 
@@ -1831,9 +2333,9 @@ function pageHub() {
       <g id="nebulaEdges"></g>
     </svg>
 
-    <div class="nebula-grid ${Q.hubWide ? "wide-detail" : ""}">
+    <div class="nebula-grid ${stageCls} ${Q.hubWide ? "wide-detail" : ""}">
       <div class="core-col">
-        <div class="core-wrap" id="nebulaCore" title="点击切换到协议全景">
+        <div class="core-wrap" id="nebulaCore" title="点击收起全部展开分支">
           <canvas class="core-canvas" id="coreCanvas" width="324" height="324"></canvas>
           <div class="core-info">
             <div class="c-lbl">AiLGNS / DAI</div>
@@ -1850,7 +2352,7 @@ function pageHub() {
 
       <div class="hub-nodes" id="hubNodes">
         ${nodes.map(n => `
-          <button type="button" class="hnode ${n.key === active.key ? "on" : ""}" data-hnode="${n.key}">
+          <button type="button" class="hnode ${active && n.key === active.key ? "on" : ""}" data-hnode="${n.key}">
             <span class="hnode-orb">${n.icon}</span>
             <span class="hnode-body">
               <span class="hnode-top"><span class="hnode-cnt">${esc(n.count)}</span><span class="hnode-en">${n.en}</span></span>
@@ -1859,14 +2361,16 @@ function pageHub() {
           </button>`).join("")}
       </div>
 
+      ${hasL2 ? `
       <div class="branch-panel" id="branchPanel">
         <div class="branch-hd">
           <b>${active.icon} ${active.name}</b>
           <span class="pill gd">${active.en}</span>
+          <span class="tag il ml">${hasL3 ? "切换右侧情报" : "点击展开三级情报"}</span>
         </div>
         <div class="branch-rows">
           ${branches.map((b, idx) => `
-            <button type="button" class="b-card ${idx === bIdx ? "on" : ""}" data-hb="${idx}" data-bcard="${idx}">
+            <button type="button" class="b-card ${hasL3 && idx === Q.hubBranch ? "on" : ""}" data-hb="${idx}" data-bcard="${idx}">
               <div class="b-card-top">
                 <b>${esc(b.title)}</b>
                 <span class="pill ${b.badgeCls || "gd"}">${esc(b.badge)}</span>
@@ -1875,22 +2379,30 @@ function pageHub() {
                 <strong>${esc(b.main)}</strong>
                 <span>${esc(b.sub)}</span>
               </div>
-              <div class="b-card-spark">${sparkSvg(b.spark, idx === bIdx ? "#e8b85c" : (b.sparkColor || "#34d399"))}</div>
+              <div class="b-card-spark">${sparkSvg(b.spark, hasL3 && idx === Q.hubBranch ? "#e8b85c" : (b.sparkColor || "#34d399"))}</div>
             </button>`).join("")}
         </div>
-      </div>
+      </div>` : `
+      <div class="stage-hint">
+        <b>逐级连线探索</b>
+        <span>1. 点击左侧任意一级模块，展开二级实时卡片。<br>2. 点击任意二级卡片，流光连线展开三级全息情报板。</span>
+      </div>`}
 
+      ${hasL3 ? `
       <div class="detail-panel" id="detailPanel">
         <div class="detail-hd">
           <b>${active.icon} ${esc(actBranch.title)}</b>
           <span class="pill gd">${active.name}</span>
-          <span class="tag il">${esc(actBranch.main)}</span>
-          <a class="btn gh xs ml" href="#/${Q.hubSub}">全屏独享 ↗</a>
+          <div class="row ml" style="gap:6px">
+            <button type="button" class="btn gh xs" id="toggleWideBtn">${Q.hubWide ? "标准 ⤡" : "加宽 ⤢"}</button>
+            <a class="btn gh xs" href="#/${Q.hubSub}">全屏 ↗</a>
+            <button type="button" class="btn gh xs" id="closeL3Btn" title="收起三级情报板">✕</button>
+          </div>
         </div>
         <div class="detail-body">
           ${detailHtml}
         </div>
-      </div>
+      </div>` : ""}
     </div>
   </div>
 </div>
@@ -1980,16 +2492,19 @@ function drawHubLines() {
     const ax = ar.left - sr.left + (isVert ? ar.width / 2 : ar.width - 2);
     const ay = ar.top - sr.top + (isVert ? ar.height - 2 : ar.height / 2);
     paths.push(`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3" fill="#f7d58b"/>`);
-    $$("#branchPanel [data-bcard]").forEach(card => {
+    const cards = $$("#branchPanel [data-bcard]");
+    const hasOnCard = cards.some(c => c.classList.contains("on"));
+    cards.forEach(card => {
       const r = card.getBoundingClientRect();
       const bx = r.left - sr.left + (isVert ? r.width / 2 : 2);
       const by = r.top - sr.top + (isVert ? 2 : r.height / 2);
       const isOn = card.classList.contains("on");
       if (isOn) actCard = card;
+      const lit = hasOnCard ? isOn : true;
       const d = curve(ax, ay, bx, by, isVert);
-      paths.push(`<path class="edge ${isOn ? "act" : ""}" d="${d}"/>`);
+      paths.push(`<path class="edge ${lit ? "act" : ""}" d="${d}"/>`);
       if (isOn) paths.push(`<path class="edge pulse" d="${d}"/>`);
-      paths.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${isOn ? "2.8" : "2"}" fill="${isOn ? "#f7d58b" : "rgba(148,163,184,.5)"}"/>`);
+      paths.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${lit ? "2.6" : "2"}" fill="${lit ? "#f7d58b" : "rgba(148,163,184,.45)"}"/>`);
     });
   }
 
@@ -2340,15 +2855,8 @@ const NAV = [
   ["工具", [["address", "⌕", "查地址"], ["calc", "∑", "计算器"], ["changes", "↻", "变动追踪", 1], ["about", "⚿", "合约权限 · 风险"]]],
 ];
 const TOP_NAV = [
-  ["hub", "星图", "HUB", ["hub"]],
-  ["overview", "总览", "OVERVIEW", ["overview"]],
-  ["market", "行情", "MARKET", ["market", "holders"]],
-  ["emission", "产出", "EMISSION", ["emission", "turbine", "burn", "elig"]],
-  ["power", "算力", "POWER", ["power", "gauge"]],
-  ["community", "社区", "COMMUNITY", ["community", "levels", "growth"]],
-  ["watch", "关注台", "WATCH", ["watch"]],
-  ["address", "查地址", "ADDRESS", ["address"]],
-  ["calc", "工具", "TOOLS", ["calc", "changes", "about"]],
+  ["hub", "✦", "星云中枢", "NEBULA HUB", ["hub", "overview", "market", "holders", "emission", "turbine", "burn", "elig", "power", "gauge", "community", "levels", "growth", "watch", "calc", "changes", "about"]],
+  ["address", "⌕", "查地址", "ADDRESS", ["address"]],
 ];
 const SUB_GROUPS = [
   [["market", "行情 · 五池 · 储备"], ["holders", "持币地址"]],
@@ -2359,7 +2867,7 @@ const SUB_GROUPS = [
 ];
 const PAGES = { hub: pageHub, overview: pageOverview, watch: pageWatch, market: pageMarket, holders: pageHolders, emission: pageEmission, turbine: pageTurbine, burn: pageBurn, elig: pageElig, power: pagePower, gauge: pageGauge, levels: pageLevels, community: pageCommunity, growth: pageGrowth, address: pageAddress, calc: pageCalc, changes: pageChanges, about: pageAbout };
 function route() { const h = location.hash.replace(/^#\/?/, "").split("/"); return { p: PAGES[h[0]] ? h[0] : "hub", arg: h[1] || "" }; }
-function topNavHtml(p) { return TOP_NAV.map(([id, cn, en, group]) => `<a href="#/${id}" class="${group.includes(p) ? "on" : ""}"><span>${cn}</span><em>${en}</em></a>`).join(""); }
+function topNavHtml(p) { return TOP_NAV.map(([id, ic, cn, en, group]) => `<a href="#/${id}" class="${group.includes(p) ? "on" : ""}"><i class="tn-ic">${ic}</i><span class="tn-tx"><span>${cn}</span><em>${en}</em></span></a>`).join(""); }
 function subTabsHtml(p) {
   const grp = SUB_GROUPS.find(g => g.some(([id]) => id === p));
   if (!grp) return "";
@@ -2425,19 +2933,36 @@ function bindPage(p) {
   $$("[data-copy]").forEach(b => b.onclick = () => copyText(b.dataset.copy, b));
   $$("[data-watch]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleWatch(b.dataset.watch); });
   $$("[data-stop]").forEach(b => b.addEventListener("click", e => e.stopPropagation()));
-  // 星云中枢交互（全部向右连线展示，免跳转）
-  $$("[data-hnode]").forEach(b => b.onclick = () => { Q.hubKey = b.dataset.hnode; Q.hubBranch = 0; render(); });
+  // 星云中枢交互（严格逐级点击展开：点一级展二级，点二级展三级，再点可收起）
+  $$("[data-hnode]").forEach(b => b.onclick = () => {
+    const k = b.dataset.hnode;
+    if (Q.hubKey === k) { Q.hubKey = ""; Q.hubBranch = null; Q.hubSub = ""; }
+    else { Q.hubKey = k; Q.hubBranch = null; Q.hubSub = ""; }
+    render();
+  });
   $$("[data-hb]").forEach(b => b.onclick = () => {
-    Q.hubBranch = +b.dataset.hb;
-    if (Q.hubKey === "watch") { const wl = watchGet(); if (wl[Q.hubBranch]) Q.wbSel = wl[Q.hubBranch]; }
+    const idx = +b.dataset.hb;
+    Q.hubBranch = (Q.hubBranch === idx) ? null : idx;
+    if (Q.hubKey === "watch" && Q.hubBranch != null) { const wl = watchGet(); if (wl[Q.hubBranch]) Q.wbSel = wl[Q.hubBranch]; }
     render();
   });
   $$("#hubLayoutSeg [data-hlay]").forEach(b => b.onclick = () => { Q.hubLayout = b.dataset.hlay; render(); });
+  const rhb = $("#resetHubBtn"); if (rhb) rhb.onclick = () => { Q.hubKey = ""; Q.hubBranch = null; Q.hubSub = ""; render(); };
+  const cl3 = $("#closeL3Btn"); if (cl3) cl3.onclick = () => { if (p === "hub") { Q.hubBranch = null; Q.hubSub = ""; } else { Q.addrBranch = null; } render(); };
   const twb = $("#toggleWideBtn"); if (twb) twb.onclick = () => { Q.hubWide = !Q.hubWide; render(); };
-  const nc = $("#nebulaCore"); if (nc && p === "hub") nc.onclick = () => { Q.hubKey = "overview"; Q.hubBranch = 0; render(); };
-  // 地址星图交互
-  $$("[data-anode]").forEach(b => b.onclick = () => { Q.addrTab = b.dataset.anode; Q.addrBranch = 0; render(); });
-  $$("[data-ab]").forEach(b => b.onclick = () => { Q.addrBranch = +b.dataset.ab; render(); });
+  const nc = $("#nebulaCore"); if (nc && p === "hub") nc.onclick = () => { Q.hubKey = ""; Q.hubBranch = null; Q.hubSub = ""; render(); };
+  // 地址星图交互（同样严格逐级点击展开）
+  $$("[data-anode]").forEach(b => b.onclick = () => {
+    const k = b.dataset.anode;
+    if (Q.addrTab === k) { Q.addrTab = ""; Q.addrBranch = null; }
+    else { Q.addrTab = k; Q.addrBranch = null; }
+    render();
+  });
+  $$("[data-ab]").forEach(b => b.onclick = () => {
+    const idx = +b.dataset.ab;
+    Q.addrBranch = (Q.addrBranch === idx) ? null : idx;
+    render();
+  });
   $$("#addrLayoutSeg [data-alay]").forEach(b => b.onclick = () => { Q.addrLayout = b.dataset.alay; render(); });
   $$("[data-aquick]").forEach(b => b.onclick = () => {
     const v = b.dataset.aquick;
