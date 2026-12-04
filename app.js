@@ -1409,7 +1409,6 @@ async function loadTeam(addr) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
   try {
     const r = await fetch(`/api/team?addr=${addr}`, { credentials: "same-origin", headers: { accept: "application/json" }, signal: ctl.signal });
-    if (r.status === 401) { location.href = "/login"; return; }
     const ct = r.headers.get("content-type") || "";
     if (!ct.includes("application/json")) {
       throw new Error(r.status === 404 ? "LOCAL_PREVIEW_NO_API" : "HTTP " + r.status);
